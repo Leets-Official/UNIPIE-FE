@@ -1,0 +1,9 @@
+**/node_modules/
+**/dist/
+**/.expo/
+**/expo-env.d.ts
+**/routeTree.gen.ts
+**/pnpm-lock.yaml
+**/yarn.lock
+apps/*/.eli/
+apps/*/src/shared/ui/eli/

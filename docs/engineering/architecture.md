@@ -1,0 +1,93 @@
+# 저장소 구조
+
+프론트엔드 전용 모노레포에서 웹과 모바일 앱을 독립적으로 개발해요. 백엔드와 연동할 때는 확정된 API 계약을 사용해요.
+
+## 앱과 문서를 배치해요
+
+| 경로 | 역할 |
+| --- | --- |
+| `apps/web` | 웹 라우트, 화면, 브라우저 전용 코드와 설정 |
+| `apps/web/eslint-rules` | 웹 전용 ESLint 규칙과 규칙 검증 |
+| `apps/mobile` | 앱 내비게이션, 화면, iOS·Android 설정 |
+| `apps/mobile/eslint-rules` | 모바일 전용 ESLint 규칙과 규칙 검증 |
+| `docs/engineering` | 저장소 구조, 공통 컨벤션, Git 운영, 문서 작성 규칙 |
+| `docs/web`, `docs/mobile` | 플랫폼별 구현과 검증 지침 |
+| `packages/` | 두 앱에서 사용하는 코드나 제품 전용 토큰이 생겼을 때 추가하는 공간 |
+
+## 화면과 기능을 조립해요
+
+```text
+apps/web/src/              apps/mobile/src/
+├── routes/                ├── app/
+├── pages/                 ├── screens/
+├── features/              ├── features/
+├── layouts/               ├── layouts/
+│                          ├── navigation/
+└── shared/                └── shared/
+```
+
+| 경로 | 책임 |
+| --- | --- |
+| `routes/`, `app/` | 라우트 정의, 파라미터 검증과 화면 연결 |
+| `pages/`, `screens/` | 최종 화면 조립 및 해당 화면에서만 사용하는 코드 |
+| `features/` | 여러 화면에서 재사용하는 서비스 기능 |
+| `layouts/` | 여러 화면이 공유하는 공통 레이아웃 |
+| `navigation/` (앱) | 화면 이동에 필요한 경로·파라미터 스키마와 href 생성 함수 |
+| `shared/` | 화면이나 특정 도메인에 의존하지 않는 공통 코드 |
+
+화면은 큰 영역과 세부 UI를 조립해 구성해요. 다음은 채팅 화면을 개발할 때 참고할 배치 예시예요.
+
+```text
+pages/chat/
+├── ChatPage.tsx
+├── sections/
+│   ├── MessageListSection.tsx
+│   └── MessageInputSection.tsx
+├── components/
+│   └── MessageItem.tsx
+├── api/
+│   ├── getMessages.ts
+│   └── sendMessage.ts
+├── hooks/
+│   ├── useGetMessages.ts
+│   └── useSendMessage.ts
+└── schemas/
+    └── messageSchema.ts
+```
+
+- Page·Screen은 Section을 조립해 화면을 구성해요. 큰 영역은 `sections`, 세부 UI는 `components`에 둬요.
+- API·Hook·스키마·타입·스타일은 실제 사용처 가까이에 둬요. 여러 화면에 같은 사용자 기능이 필요해지면 `features`로 옮겨요.
+- 파일 분리는 책임과 변경 이유를 기준으로 정해요. 각 폴더는 해당 역할의 코드가 필요해질 때 생성해요.
+
+## 공통 코드와 의존 방향을 관리해요
+
+```text
+shared/
+├── api/       # HTTP 클라이언트 등의 공통 통신 도구
+├── ui/        # 공통 UI
+├── hooks/     # 플랫폼 내부의 공통 Hook
+├── utils/     # 도메인에 독립적인 유틸리티
+├── config/    # 환경과 공통 설정
+└── types/     # 공통 타입
+```
+
+| 참조하는 계층 | 허용하는 하위 계층 |
+| --- | --- |
+| `routes`, `app` | 화면, 레이아웃, 기능, 이동 계약, 공통 코드 |
+| `pages`, `screens` | 레이아웃, 기능, 이동 계약, 공통 코드 |
+| `layouts` | 기능, 이동 계약, 공통 코드 |
+| `features` | 이동 계약, 공통 코드 |
+| `navigation` | 공통 코드 |
+| `shared` | 공통 코드 |
+
+각 계층은 같은 화면·기능·레이아웃의 내부 코드와 표에서 허용하는 하위 계층을 참조해요. 레이아웃은 여러 화면에 표시하는 알림 같은 기능을 조립할 수 있어요. 앱의 이동 계약은 `navigation/`에 두고 화면·기능에서 함께 사용해요. 이동 계약에는 화면 구현을 import하지 않아요. 다른 화면에서 같은 코드가 필요하면 역할에 따라 `features`, `layouts`, `navigation`, `shared`로 이동해요. `shared`는 상위 기능·화면·라우트를 몰라도 동작해야 해요. `eslint.shared.mjs`의 공통 경계 규칙에서 정의되지 않은 코드 위치, 상대 경로·별칭·교차 앱 import를 검사해요.
+
+- 앱에서 직접 만드는 공통 UI는 `shared/ui/`에 둬요. 외부 디자인 시스템의 원본 설치 소스는 `shared/ui/eli/`에 모아 포맷과 린트를 분리해요. 해당 파일도 컴파일 과정에서 타입을 확인해요.
+
+## 앱별 경계를 유지해요
+
+- 각 앱은 자기 의존성, lockfile, 실행·검증 명령을 관리해요. 웹의 `package.json`과 `pnpm-lock.yaml`은 `apps/web`에, 앱의 `package.json`과 `yarn.lock`은 `apps/mobile`에 둬요. 의존성 명령은 해당 앱 루트에서 실행해요.
+- React, TypeScript, Axios, Zustand, TanStack Query, Zod와 공통 개발 도구는 양쪽에서 호환되는 버전을 우선 사용해요. Expo처럼 프레임워크가 요구하는 버전은 호환성 기준에 따라 정해요. 공통 의존성을 변경하면 두 앱의 manifest와 검사 결과를 함께 확인해요.
+- 공유 패키지를 도입할 때는 pnpm과 Yarn Classic 양쪽의 설치·빌드 방식을 확인한 뒤 연동 구조를 정해요. 웹과 앱의 배포는 각 플랫폼의 절차로 진행해요.
+- 다른 앱의 내부 코드가 필요해지면 두 앱이 함께 사용할 인터페이스를 정하고 `packages/`에 배치해요. 공유 후보는 플랫폼 API에 의존하지 않는 코드로 시작해요.
+- 웹 전용 변경은 웹에서, 앱 전용 변경은 앱에서 검증해요. 공통 코드나 제품 디자인 기준이 바뀌면 영향을 받는 두 앱의 동작과 화면을 확인해요.

@@ -1,0 +1,104 @@
+name: Frontend checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.scope.outputs.web }}
+      mobile: ${{ steps.scope.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        name: Detect changed platforms
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files"
+          web=false
+          mobile=false
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              apps/web/*|docs/web/*) web=true ;;
+              apps/mobile/*|docs/mobile/*) mobile=true ;;
+              *) web=true; mobile=true ;;
+            esac
+          done < "$RUNNER_TEMP/changed-files"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Install pinned package manager
+        run: |
+          manager=$(node -p "require('./package.json').packageManager")
+          npm install --prefix "$RUNNER_TEMP/unipie-tool" --no-save --no-package-lock "$manager"
+          echo "$RUNNER_TEMP/unipie-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  mobile:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      YARN_IGNORE_PATH: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Install pinned package manager
+        run: |
+          manager=$(node -p "require('./package.json').packageManager")
+          npm install --prefix "$RUNNER_TEMP/unipie-tool" --no-save --no-package-lock "$manager"
+          echo "$RUNNER_TEMP/unipie-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: yarn install --frozen-lockfile
+      - run: yarn run check
+
+  frontend-checks:
+    name: frontend-checks
+    needs: [changes, web, mobile]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful checks for changed apps
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          WEB_NEEDED: ${{ needs.changes.outputs.web }}
+          WEB_RESULT: ${{ needs.web.result }}
+          MOBILE_NEEDED: ${{ needs.changes.outputs.mobile }}
+          MOBILE_RESULT: ${{ needs.mobile.result }}
+        run: |
+          if [[ "$CHANGES_RESULT" != success ]]; then exit 1; fi
+          if [[ "$WEB_NEEDED" == true && "$WEB_RESULT" != success ]]; then exit 1; fi
+          if [[ "$MOBILE_NEEDED" == true && "$MOBILE_RESULT" != success ]]; then exit 1; fi

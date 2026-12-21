@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Unipie",
+    "slug": "unipie",
+    "version": "0.1.0",
+    "scheme": "unipie",
+    "platforms": ["ios", "android"],
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

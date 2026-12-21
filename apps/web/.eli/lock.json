@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "mode": "source",
+  "registry": "https://github.com/ELI-team/ELI/releases/download/v0.3.0/registry.json",
+  "registrySha256": "ede4630ddc7f83e3e31cdd8ec90610f54731594d89d89532dcc06d586f7e0c2e",
+  "version": "0.3.0",
+  "directory": "src/shared/ui/eli",
+  "requested": [
+    "button"
+  ],
+  "resolved": [
+    "_file-icon-icon-types-ts",
+    "_file-icon-plus-icon-tsx",
+    "button",
+    "tokens"
+  ],
+  "entries": [
+    {
+      "id": "button",
+      "path": "src/shared/ui/eli/button.tsx",
+      "export": "Button"
+    }
+  ],
+  "files": [
+    {
+      "path": "src/shared/ui/eli/button.tsx",
+      "sha256": "21214fb876c33662912ce697d7fd3d9fab17f27e1121f30f67bf4d38b78ed02b",
+      "owner": "button"
+    },
+    {
+      "path": "src/shared/ui/eli/button/Button.css",
+      "sha256": "2e51bc62639e0e1b3234039d7fdacf3d334145dfeb2cd6962e75965270b26849",
+      "owner": "button"
+    },
+    {
+      "path": "src/shared/ui/eli/button/Button.types.ts",
+      "sha256": "ac4f4cfd02d218d6e1b025ab9bbfafc6712ad5809bcdafca10db47355dafd977",
+      "owner": "button"
+    },
+    {
+      "path": "src/shared/ui/eli/icon/icon.types.ts",
+      "sha256": "b7e5f6deb2086e4ee0c9541892780e0b183fe8c8059543a5619a7ba2d448a2eb",
+      "owner": "_file-icon-icon-types-ts"
+    },
+    {
+      "path": "src/shared/ui/eli/icon/PlusIcon.tsx",
+      "sha256": "aefdb03d26f09d4ff9aecae0255cd651760415a1f5d1947cbc5e287f6a9d6e90",
+      "owner": "_file-icon-plus-icon-tsx"
+    },
+    {
+      "path": "src/shared/ui/eli/LICENSE",
+      "sha256": "edadaae883d697c2a74f961f0c1087c8fcac89f24ff67d2a88ccdfb8eacabf49",
+      "owner": "tokens"
+    },
+    {
+      "path": "src/shared/ui/eli/tokens/colors.css",
+      "sha256": "6406d89eaf480616bbd059b5ced62e4943eb017aab2f2e29c4371311266d234c",
+      "owner": "tokens"
+    },
+    {
+      "path": "src/shared/ui/eli/tokens/index.css",
+      "sha256": "1fc50f2554e0e4c51e1f5fda9377025385eb5451392ef8b8b647d38b56333816",
+      "owner": "tokens"
+    },
+    {
+      "path": "src/shared/ui/eli/tokens/layout.css",
+      "sha256": "3b1c346825292b11d04d4b8e889df98a29f21b7dd510e9ee8a8135677e84337e",
+      "owner": "tokens"
+    },
+    {
+      "path": "src/shared/ui/eli/tokens/semantic-colors.css",
+      "sha256": "29e7aa728c6b2eb4e82eaba8ba084df406128e03171d97f9fd010e7f997b861d",
+      "owner": "tokens"
+    },
+    {
+      "path": "src/shared/ui/eli/tokens/typography.css",
+      "sha256": "008bcc706de7a5da21c57a94e0ca35788123a03a9730feae24adda830f962f84",
+      "owner": "tokens"
+    }
+  ]
+}
