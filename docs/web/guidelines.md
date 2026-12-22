@@ -6,7 +6,8 @@
 
 | 영역 | 사용 기술 |
 | --- | --- |
-| 프레임워크·빌드 | React, Vite, React Compiler |
+| 프레임워크·빌드 | React, Vite SSR, React Compiler |
+| SSR 실행 환경 | Node.js, Express |
 | 패키지 매니저 | pnpm |
 | UI·스타일 | ELI Design, Emotion |
 | 라우팅 | TanStack Router 파일 기반 라우팅 |
@@ -16,6 +17,88 @@
 | 데이터 검증 | Zod |
 
 의존성 설치는 `apps/web`에서 `packageManager`에 고정된 pnpm으로 실행해요. `pnpm-lock.yaml`을 함께 관리하고 고정 설치는 `pnpm install --frozen-lockfile`로 확인해요. `VITE_API_BASE_URL`은 서버 주소가 확정되면 대상 환경의 설정에 입력해요. 상태와 데이터 검증의 공통 기준은 [공통 컨벤션](../engineering/conventions.md)을 따라요.
+
+## 폴더 구조
+
+```text
+apps/web/
+├── ssr/
+│   ├── entry-client.tsx
+│   ├── entry-server.tsx
+│   ├── createSsrRouter.ts
+│   ├── rendering/
+│   │   └── renderPage.tsx
+│   └── server/
+│       ├── index.ts
+│       ├── createPageLoader.ts
+│       └── createSsrRequestHandler.ts
+├── src/
+│   ├── application/
+│   │   ├── AppError.tsx
+│   │   ├── router.tsx
+│   │   ├── routeTree.gen.ts
+│   │   ├── AppProviders.tsx
+│   │   └── createEmotionCache.ts
+│   ├── routes/
+│   ├── pages/
+│   ├── features/
+│   ├── layouts/
+│   └── shared/
+├── tests/
+│   └── ssr.test.mjs
+├── eslint-rules/
+├── .env.example
+├── index.html
+├── vite.config.ts
+├── tsr.config.json
+├── tsconfig.json
+├── eslint.config.mjs
+├── package.json
+└── pnpm-lock.yaml
+```
+
+| 경로 | 역할 |
+| --- | --- |
+| `ssr/entry-client.tsx` | 브라우저에서 `hydrateRoot`로 서버 HTML에 상호작용 연결 |
+| `ssr/entry-server.tsx` | SSR 요청을 렌더링 함수에 연결 |
+| `ssr/createSsrRouter.ts` | 공통 라우터와 Query SSR 연동 |
+| `ssr/rendering/` | Vite 서버 전용 HTML 렌더링, Emotion 초기 CSS 추출, 안전한 오류 응답 |
+| `ssr/server/index.ts` | HTTP 서버 실행, 실행 모드 및 포트 설정 |
+| `ssr/server/createPageLoader.ts` | Vite 개발 미들웨어, SSR 렌더 모듈 및 HTML 템플릿 로딩, 운영 정적 에셋 제공 |
+| `ssr/server/createSsrRequestHandler.ts` | HTTP 요청·응답 변환, 요청 취소와 응답 오류 처리 |
+| `src/application/router.tsx` | 공통 라우터와 QueryClient 생성 |
+| `src/application/AppError.tsx` | 공통 페이지 오류 화면 |
+| `src/application/routeTree.gen.ts` | TanStack Router가 생성하는 라우트 트리와 타입 |
+| `src/application/AppProviders.tsx` | 서버와 브라우저에서 사용하는 Provider 조립 |
+| `src/application/createEmotionCache.ts` | 초기 스타일과 하이드레이션에서 사용하는 Emotion 캐시 생성 |
+| `index.html` | 공통 HTML 템플릿과 클라이언트 진입점 연결 |
+| `tests/` | SSR 동작 검증 |
+
+`ssr/`에는 SSR과 하이드레이션에 필요한 코드만 배치해요. `ssr/server/`는 Node.js에서 직접 실행하며 내부 런타임 import에 `.ts` 확장자를 써요. `ssr/rendering/`은 Vite가 처리하는 서버 렌더링 전용 모듈이에요. `src/application/`에는 웹 전체의 라우터, Provider와 캐시 구성을 두고 `src/routes/`에서 개별 라우트를 정의해요. 서비스 화면 계층의 책임은 [저장소 구조](../engineering/architecture.md)를 따라요. `features/`, `layouts/` 등의 세부 폴더는 해당 역할의 코드가 필요할 때 생성해요.
+
+```text
+ ssr/server/                   index.html
+    ↓                              ↓
+ entry-server.tsx             entry-client.tsx
+    ↓                              │
+ ssr/rendering/                    │
+    └───────────┬──────────────────┘
+                ↓
+ ssr/createSsrRouter.ts
+                ↓
+ src/application/router.tsx + 공통 초기화 모듈
+                ↓
+ routeTree.gen.ts → routes/ → pages/
+                               ↓
+                       features/ · layouts/
+                               ↓
+                            shared/
+```
+
+- `ssr/server/`는 렌더 진입점을 Vite 또는 운영 서버 번들로 불러와요. Node.js 실행 코드에서는 같은 폴더의 런타임 코드와 서버 진입점의 타입 계약을 참조할 수 있어요.
+- 두 진입점이 `createSsrRouter`와 공통 초기화 모듈을 사용해요. 서버 진입점은 `ssr/rendering/`에도 연결할 수 있어요. SSR 공통 모듈은 `ssr/`에 두고 서버 전용 렌더링 모듈과 Node.js 실행 코드는 각자의 하위 폴더에 배치해요.
+- `application/`의 Provider와 초기화 보조 모듈은 같은 폴더에서 함께 사용하고 공통 라우터는 Provider와 생성된 라우트 트리를 참조해요. 화면과 기능은 초기화 코드에 역으로 의존하지 않아요. 새 Provider나 SSR 보조 모듈을 추가할 때 해당 폴더의 ESLint 경계를 유지해요.
+- 생성 라우트 트리의 위치는 `tsr.config.json`으로 관리해요. 생성 파일은 직접 수정하지 않아요.
 
 ## 구현 기준
 
@@ -28,18 +111,35 @@
 - 독립적인 Section은 필요한 데이터의 로딩과 오류 상태를 유지해요. 함께 준비되어야 의미가 있는 데이터는 동일한 로딩 경계에서 처리해요. 로딩 전후 콘텐츠의 크기 차이와 화면 이동을 줄여요.
 - 인터랙션이 있는 UI는 키보드로 접근할 수 있게 하고, 포커스 위치를 화면에서 식별할 수 있게 해요. 오버레이를 닫을 때는 기존 흐름을 이어갈 수 있는 위치로 포커스를 돌려줘요.
 
+## 서버 렌더링(SSR)
+
+웹은 Vite의 서버·클라이언트 빌드를 분리하고 TanStack Router의 SSR 요청 처리와 하이드레이션을 사용해요. 빌드 결과는 브라우저용 `dist/client/`와 서버용 `dist/server/`에 생성해요.
+
+SSR HTTP 서버의 책임은 프론트엔드 HTML 렌더링과 정적 에셋 제공이에요. 백엔드 연동 시 서비스 API는 확정된 계약에 따라 `src/shared/api/`의 통신 클라이언트와 기능별 API 함수로 연결해요. SSR 라우트 로더에서 백엔드로 요청할 때는 서버가 접근할 수 있는 절대 API 주소를 사용하고 인증 정보는 현재 요청 범위에서 전달해요. 백엔드 주소와 인증 방식은 연동 단계에서 확정해요.
+
+- 개발 서버는 Vite Environment API의 SSR ModuleRunner로 서버 엔트리를 불러오고 변경된 모듈을 반영해요. 브라우저는 React Fast Refresh를 사용하고, TanStack Router의 브라우저 전용 라우트 HMR 코드는 SSR 환경과의 호환성을 위해 비활성화해요. 프로덕션에서는 `dist/client`의 에셋과 `dist/server`의 렌더 함수를 사용해요.
+- 서버와 클라이언트가 같은 라우트 트리와 화면 컴포넌트를 사용해요. 컴포넌트와 모듈 초기화 과정에서는 브라우저 전용 API(`window`, `document`, `localStorage` 등)에 직접 접근하지 않아요. 브라우저 전용 처리는 `useEffect`나 `import.meta.env.SSR` 분기로 격리하고 첫 렌더 결과가 양쪽에서 일치하도록 해요.
+- SSR 요청마다 Router, QueryClient, Emotion 캐시를 새로 생성해요. 서버에서 사용할 Zustand 상태나 인증 정보도 요청 범위에 두고 Axios의 공통 인스턴스에 사용자별 인증 헤더를 저장하지 않아요.
+- 첫 HTML에 필요한 서버 데이터는 라우트 로더에서 준비하고, TanStack Query SSR 연동으로 성공 상태의 Query만 하이드레이션해요. 공개 가능한 상태만 HTML에 포함하고 민감한 값이나 비밀 환경 변수는 서버 범위에서 관리해요. TanStack Router의 직렬화를 사용해요.
+- 초기에는 비스트리밍 HTTP 응답으로 전체 HTML을 제공해요. React 렌더링 완료까지 기다려 오류를 확인한 뒤 Emotion 초기 스타일을 문서 head에 삽입해요. ELI의 첫 화면 CSS는 `index.html`의 스타일시트 링크에서 제공해요. 프로덕션 CSS는 하나의 번들로 생성해요. 새 ELI 컴포넌트를 설치하면 초기 HTML의 스타일도 확인해요.
+- 요청별 HTML은 기본적으로 `Cache-Control: no-store`로 응답해요. 등록되지 않은 경로는 HTTP 404, 라우트 로딩 및 렌더링 실패는 HTTP 500으로 처리해요. 서버의 500 응답은 공통 오류 화면으로 구성한 독립 HTML을 제공하고 상세 오류는 서버 로그에 기록해요. 오류 응답의 원본 상태와 하이드레이션 스크립트는 브라우저에 전달하지 않아요. 브라우저에서 발생하는 라우트 오류도 기본 `AppError` 화면에서 처리해요. 렌더 모듈을 불러올 수 없는 HTTP 실행 단계의 실패에는 일반적인 500 오류 메시지를 응답해요.
+
+참고 문서 [Vite SSR](https://vite.dev/guide/ssr.html), [TanStack Router SSR](https://tanstack.com/router/latest/docs/guide/ssr), [Vite SSR 아키텍처와 엔트리 분리](https://namju.kim/posts/vite-ssr-architecture-and-entry-separation/)
+
 ## 검증
 
 `apps/web`에서 다음 명령을 실행해요.
 
 | 명령 | 역할 |
 | --- | --- |
-| `pnpm dev` | 웹 개발 서버 실행 |
+| `pnpm dev` | Vite SSR 개발 서버 실행 |
 | `pnpm format:check` | 포맷 검사 |
 | `pnpm lint` | ESLint 검사 |
-| `pnpm test:lint-rules` | 웹 전용 AST 규칙 검사 |
+| `pnpm test:lint-rules` | 웹 전용 AST 규칙과 SSR 의존성 경계 검사 |
 | `pnpm typecheck` | 라우트 타입 생성 및 TypeScript 검사 |
-| `pnpm build` | 프로덕션 빌드 |
+| `pnpm build` | 클라이언트·SSR 서버 프로덕션 빌드 |
+| `pnpm start`, `pnpm preview` | 빌드한 SSR 서버 실행 |
+| `pnpm test:ssr` | 빌드 결과의 초기 HTML·요청 격리·404 및 500 오류 응답 검사 |
 | `pnpm check` | 전체 기본 검사 |
 
-변경한 화면을 브라우저에서 실행해 실제 동작을 확인해요. 라우팅 변경은 URL 직접 접근·새로고침·앞뒤 탐색으로 검증해요. 반응형이나 상호작용을 변경하면 좁은 화면과 넓은 화면의 렌더링·클릭·키보드 조작을 확인해요.
+변경한 화면을 브라우저에서 실행해 실제 동작을 확인해요. SSR 변경은 JavaScript 실행 전 HTML·스타일, 하이드레이션 이후 화면 동작, 브라우저 오류를 개발 서버와 프로덕션 서버에서 확인해요. 라우팅 변경은 URL 직접 접근·새로고침·앞뒤 탐색으로 검증해요. 반응형이나 상호작용을 변경하면 좁은 화면과 넓은 화면의 렌더링·클릭·키보드 조작을 확인해요.

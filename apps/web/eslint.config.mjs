@@ -10,15 +10,21 @@ import { createSharedConfig } from '../../eslint.shared.mjs';
 import noManualMemoization from './eslint-rules/no-manual-memoization.mjs';
 
 export default defineConfig(
-  { ignores: ['dist', 'src/routeTree.gen.ts', 'src/shared/ui/eli/**'] },
+  { ignores: ['dist', 'src/application/routeTree.gen.ts', 'src/shared/ui/eli/**'] },
   createSharedConfig({ platform: 'web', js, tseslint, reactHooks, boundaries, globals }),
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['ssr/server/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}', 'ssr/**/*.{ts,tsx}'],
+    ignores: ['ssr/server/**'],
     plugins: { unipie: { rules: { 'no-manual-memoization': noManualMemoization } } },
     rules: { 'unipie/no-manual-memoization': 'error' },
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'ssr/**/*.{ts,tsx}'],
+    ignores: ['ssr/server/**'],
     ...reactRefresh.configs.vite,
   },
   {

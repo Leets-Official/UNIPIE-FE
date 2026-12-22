@@ -22,6 +22,7 @@ Unipie 웹·앱의 공통 코드 기준이에요. 세부 배치는 [웹 지침](
 - 비동기 작업의 Promise에는 `await` 또는 오류를 처리하는 후속 동작을 연결해요. 의도적으로 결과를 기다리지 않는 경우에는 실패 처리 여부를 확인하고 `void`로 의도를 드러내요. `no-floating-promises`로 검사해요.
 - 각 앱의 `@/` 별칭은 해당 앱의 `src/`를 가리켜요. 소스 코드는 named export를 기본으로 하고, 라우트 진입점의 export 형식은 프레임워크의 규칙을 따라요. ESLint로 검사해요.
 - 두 앱은 ESLint 10과 루트 `eslint.shared.mjs`의 공통 규칙을 사용하고 각 앱에서 필요한 플랫폼 규칙을 더해요. Prettier는 들여쓰기 2칸, 작은따옴표, 세미콜론, LF 개행을 루트 설정으로 통일해요. 린트 경고도 검사 실패로 처리해요.
+- 웹의 Node.js SSR 실행 코드에도 타입 안전성, Promise 처리, named export, import 경계 등 공통 소스 규칙을 적용해요. React Hooks와 브라우저 관련 규칙은 React 애플리케이션 및 Vite SSR 모듈에 적용해요.
 - React Hooks의 호출 순서, 의존성, 불변성, 렌더링 중 상태 변경 등 코드의 정확성과 관련된 규칙을 적용해요. 컴파일러 최적화 호환성에 해당하는 `incompatible-library`와 `unsupported-syntax` 진단은 필수 검사에서 제외하고 실제로 문제가 있는 컴포넌트에서 확인해요.
 - Node.js는 루트 `.node-version`과 앱의 `engines.node`에 지정한 버전을 사용해요. 각 앱의 `packageManager`와 `engines`에 설치 도구 버전을 고정하고 앱별 lockfile을 함께 관리해요. 도구 버전을 바꾸면 양쪽 앱의 호환성을 확인해요.
 

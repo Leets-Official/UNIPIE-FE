@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 const root = import.meta.dirname;
 const ownApp = '{{ from.element.captured.app }}';
+const ownFileApp = '{{ from.file.captured.app }}';
 
 const mobileEnvRules = [
   {
@@ -19,19 +20,15 @@ const mobileEnvRules = [
 export function createSharedConfig({ platform, js, tseslint, reactHooks, boundaries, globals }) {
   const web = platform === 'web';
   const platformSyntaxRules = web ? [] : mobileEnvRules;
+  const applicationFiles = web ? ['src/**/*.{ts,tsx}', 'ssr/**/*.{ts,tsx}'] : ['src/**/*.{ts,tsx}'];
 
   return [
     js.configs.recommended,
     ...tseslint.configs.recommended,
     {
-      files: ['src/**/*.{ts,tsx}'],
-      ...reactHooks.configs.flat.recommended,
-      plugins: {
-        ...reactHooks.configs.flat.recommended.plugins,
-        boundaries,
-      },
+      files: applicationFiles,
+      plugins: { boundaries },
       languageOptions: {
-        ...(web ? { globals: globals.browser } : {}),
         parserOptions: {
           projectService: true,
           tsconfigRootDir: resolve(root, 'apps', platform),
@@ -79,12 +76,48 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
             partialMatch: false,
           },
         ],
-        // 웹 진입점과 생성된 라우트 트리는 일반 화면 계층과 별도로 분류해요.
+        // 특수 진입점과 서버 전용 폴더를 먼저 분류하고 나머지는 폴더 단위로 확장할 수 있게 해요.
+        'boundaries/files-single-match': true,
         'boundaries/files': [
-          { category: 'entry', pattern: 'apps/*/src/main.tsx', capture: ['app'] },
+          {
+            category: 'entry-client',
+            pattern: 'apps/*/ssr/entry-client.tsx',
+            capture: ['app'],
+          },
+          {
+            category: 'entry-server',
+            pattern: 'apps/*/ssr/entry-server.tsx',
+            capture: ['app'],
+          },
+          {
+            category: 'ssr-router',
+            pattern: 'apps/*/ssr/createSsrRouter.ts',
+            capture: ['app'],
+          },
+          {
+            category: 'ssr-server',
+            pattern: 'apps/*/ssr/server/**/*',
+            capture: ['app'],
+          },
+          {
+            category: 'ssr-rendering',
+            pattern: 'apps/*/ssr/rendering/**/*',
+            capture: ['app'],
+          },
+          {
+            category: 'ssr-support',
+            pattern: 'apps/*/ssr/**/*',
+            capture: ['app'],
+          },
+          { category: 'router', pattern: 'apps/*/src/application/router.tsx', capture: ['app'] },
           {
             category: 'generated-route',
-            pattern: 'apps/*/src/routeTree.gen.ts',
+            pattern: 'apps/*/src/application/routeTree.gen.ts',
+            capture: ['app'],
+          },
+          {
+            category: 'application-support',
+            pattern: 'apps/*/src/application/**/*',
             capture: ['app'],
           },
         ],
@@ -94,7 +127,6 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
         },
       },
       rules: {
-        ...reactHooks.configs.flat.recommended.rules,
         '@typescript-eslint/no-explicit-any': 'error',
         '@typescript-eslint/no-unsafe-assignment': 'error',
         '@typescript-eslint/no-unsafe-argument': 'error',
@@ -104,15 +136,6 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
         '@typescript-eslint/no-floating-promises': 'error',
         '@typescript-eslint/consistent-type-imports': 'error',
         '@typescript-eslint/consistent-type-exports': 'error',
-        'react-hooks/exhaustive-deps': 'error',
-        // 컴파일러 호환성 진단은 개별 컴포넌트의 최적화 여부에 따라 판단해요.
-        'react-hooks/incompatible-library': 'off',
-        'react-hooks/unsupported-syntax': 'off',
-        ...(!web && {
-          'react-hooks/config': 'off',
-          'react-hooks/gating': 'off',
-          'react-hooks/preserve-manual-memoization': 'off',
-        }),
         'boundaries/no-unknown-files': 'error',
         'boundaries/dependencies': [
           'error',
@@ -122,17 +145,109 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
             // 같은 앱의 하위 계층으로 연결하는 경우만 허용해요. 같은 요소 내부 참조는 기본 허용돼요.
             policies: [
               {
-                from: { file: { categories: 'entry' } },
+                from: {
+                  file: {
+                    categories: [
+                      'entry-client',
+                      'entry-server',
+                      'ssr-router',
+                      'ssr-support',
+                      'ssr-rendering',
+                    ],
+                  },
+                },
+                allow: {
+                  to: {
+                    file: {
+                      categories: ['ssr-support', 'application-support'],
+                      captured: { app: ownFileApp },
+                    },
+                  },
+                },
+              },
+              {
+                from: { file: { categories: ['entry-client', 'entry-server', 'ssr-rendering'] } },
+                allow: {
+                  to: {
+                    file: { categories: 'ssr-router', captured: { app: ownFileApp } },
+                  },
+                },
+              },
+              {
+                from: { file: { categories: ['entry-server', 'ssr-rendering'] } },
+                allow: {
+                  to: {
+                    file: { categories: 'ssr-rendering', captured: { app: ownFileApp } },
+                  },
+                },
+              },
+              {
+                from: { file: { categories: 'ssr-server' } },
+                allow: {
+                  to: {
+                    file: { categories: 'ssr-server', captured: { app: ownFileApp } },
+                  },
+                },
+              },
+              {
+                // Node 실행 코드는 Vite 렌더 진입점의 타입 계약만 참조해요.
+                from: { file: { categories: 'ssr-server' } },
+                dependency: { kind: 'type' },
+                allow: {
+                  to: {
+                    file: { categories: 'entry-server', captured: { app: ownFileApp } },
+                  },
+                },
+              },
+              {
+                from: { file: { categories: 'ssr-router' } },
+                allow: {
+                  to: {
+                    file: {
+                      categories: 'router',
+                      captured: { app: ownFileApp },
+                    },
+                  },
+                },
+              },
+              {
+                from: { file: { categories: 'router' } },
                 allow: {
                   to: [
-                    { element: { captured: { app: '{{ from.file.captured.app }}' } } },
+                    {
+                      element: {
+                        type: 'shared',
+                        captured: { app: ownFileApp },
+                      },
+                    },
                     {
                       file: {
-                        categories: 'generated-route',
-                        captured: { app: '{{ from.file.captured.app }}' },
+                        categories: ['application-support', 'generated-route'],
+                        captured: { app: ownFileApp },
                       },
                     },
                   ],
+                },
+              },
+              {
+                from: {
+                  file: { categories: ['application-support', 'ssr-support', 'ssr-rendering'] },
+                },
+                allow: {
+                  to: {
+                    element: {
+                      type: 'shared',
+                      captured: { app: ownFileApp },
+                    },
+                  },
+                },
+              },
+              {
+                from: { file: { categories: 'application-support' } },
+                allow: {
+                  to: {
+                    file: { categories: 'application-support', captured: { app: ownFileApp } },
+                  },
                 },
               },
               {
@@ -184,7 +299,27 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
       },
     },
     {
-      files: ['src/**/*.{js,jsx,mjs,cjs,mts,cts}'],
+      files: applicationFiles,
+      ignores: web ? ['ssr/server/**'] : [],
+      ...reactHooks.configs.flat.recommended,
+      languageOptions: web ? { globals: globals.browser } : {},
+      rules: {
+        ...reactHooks.configs.flat.recommended.rules,
+        'react-hooks/exhaustive-deps': 'error',
+        // 컴파일러 호환성 진단은 개별 컴포넌트의 최적화 여부에 따라 판단해요.
+        'react-hooks/incompatible-library': 'off',
+        'react-hooks/unsupported-syntax': 'off',
+        ...(!web && {
+          'react-hooks/config': 'off',
+          'react-hooks/gating': 'off',
+          'react-hooks/preserve-manual-memoization': 'off',
+        }),
+      },
+    },
+    {
+      files: web
+        ? ['src/**/*.{js,jsx,mjs,cjs,mts,cts}', 'ssr/**/*.{js,jsx,mjs,cjs,mts,cts}']
+        : ['src/**/*.{js,jsx,mjs,cjs,mts,cts}'],
       rules: {
         'no-restricted-syntax': [
           'error',
@@ -201,7 +336,7 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
         ]
       : []),
     {
-      files: ['src/**/*.{ts,tsx}'],
+      files: applicationFiles,
       ignores: ['src/app/**', 'src/routes/**'],
       rules: {
         'no-restricted-syntax': [
@@ -216,7 +351,7 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
       },
     },
     {
-      files: ['src/**/*.{ts,tsx}'],
+      files: applicationFiles,
       ignores: ['src/shared/api/**'],
       rules: {
         'no-restricted-imports': [

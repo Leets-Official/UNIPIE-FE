@@ -6,8 +6,11 @@
 
 | 경로 | 역할 |
 | --- | --- |
-| `apps/web` | 웹 라우트, 화면, 브라우저 전용 코드와 설정 |
+| `apps/web` | 웹 애플리케이션과 SSR 실행 환경 |
+| `apps/web/ssr/` | 서버 렌더링, 하이드레이션, SSR 전용 HTTP 실행과 에셋 제공 |
+| `apps/web/src/application/` | 공통 라우터, Provider, 캐시 생성과 오류 화면 등 애플리케이션 전역 구성 |
 | `apps/web/eslint-rules` | 웹 전용 ESLint 규칙과 규칙 검증 |
+| `apps/web/tests` | SSR 동작 검증 |
 | `apps/mobile` | 앱 내비게이션, 화면, iOS·Android 설정 |
 | `apps/mobile/eslint-rules` | 모바일 전용 ESLint 규칙과 규칙 검증 |
 | `docs/engineering` | 저장소 구조, 공통 컨벤션, Git 운영, 문서 작성 규칙 |
@@ -18,6 +21,7 @@
 
 ```text
 apps/web/src/              apps/mobile/src/
+├── application/           │
 ├── routes/                ├── app/
 ├── pages/                 ├── screens/
 ├── features/              ├── features/
@@ -28,7 +32,8 @@ apps/web/src/              apps/mobile/src/
 
 | 경로 | 책임 |
 | --- | --- |
-| `routes/`, `app/` | 라우트 정의, 파라미터 검증과 화면 연결 |
+| `application/` (웹) | 애플리케이션 전역 의존성 구성 |
+| `routes/` (웹), `app/` (앱) | 라우트 정의, 파라미터 검증과 화면 연결 |
 | `pages/`, `screens/` | 최종 화면 조립 및 해당 화면에서만 사용하는 코드 |
 | `features/` | 여러 화면에서 재사용하는 서비스 기능 |
 | `layouts/` | 여러 화면이 공유하는 공통 레이아웃 |
@@ -81,6 +86,8 @@ shared/
 | `shared` | 공통 코드 |
 
 각 계층은 같은 화면·기능·레이아웃의 내부 코드와 표에서 허용하는 하위 계층을 참조해요. 레이아웃은 여러 화면에 표시하는 알림 같은 기능을 조립할 수 있어요. 앱의 이동 계약은 `navigation/`에 두고 화면·기능에서 함께 사용해요. 이동 계약에는 화면 구현을 import하지 않아요. 다른 화면에서 같은 코드가 필요하면 역할에 따라 `features`, `layouts`, `navigation`, `shared`로 이동해요. `shared`는 상위 기능·화면·라우트를 몰라도 동작해야 해요. `eslint.shared.mjs`의 공통 경계 규칙에서 정의되지 않은 코드 위치, 상대 경로·별칭·교차 앱 import를 검사해요.
+
+웹의 `ssr/`은 SSR 진입점과 실행 환경을 관리해요. `src/application/`은 라우트 트리와 Provider를 연결하며 SSR에서도 사용해요. 화면·기능·공통 코드는 초기화 계층에 의존하지 않아요. SSR 진입점과 서버 전용 폴더의 경계를 검사하고 일반 초기화·SSR 보조 코드는 폴더 단위로 분류해 확장할 수 있게 해요. 전체 파일 배치와 의존 방향은 [웹 지침](../web/guidelines.md#폴더-구조)을 따라요.
 
 - 앱에서 직접 만드는 공통 UI는 `shared/ui/`에 둬요. 외부 디자인 시스템의 원본 설치 소스는 `shared/ui/eli/`에 모아 포맷과 린트를 분리해요. 해당 파일도 컴파일 과정에서 타입을 확인해요.
 
