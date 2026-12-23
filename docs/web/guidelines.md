@@ -124,7 +124,7 @@ apps/web/
 
 SSR HTTP 서버의 책임은 프론트엔드 HTML 렌더링과 정적 에셋 제공이에요. 백엔드 연동 시 서비스 API는 확정된 계약에 따라 `src/shared/api/`의 통신 클라이언트와 기능별 API 함수로 연결해요. SSR 라우트 로더에서 백엔드로 요청할 때는 서버가 접근할 수 있는 절대 API 주소를 사용하고 인증 정보는 현재 요청 범위에서 전달해요. 백엔드 주소와 인증 방식은 연동 단계에서 확정해요.
 
-- `ssr/server/`와 `ssr/shared/`는 Vite 변환 없이 실행할 수 있도록 Node.js용 `tsconfig.json`의 `NodeNext` 모듈 해석과 `erasableSyntaxOnly`를 적용해요. 내부 런타임 상대 import는 `.ts` 확장자를 쓰고 JSON을 직접 import할 때는 Node.js의 JSON 모듈 규칙을 따라요. JSX, 런타임 enum 같은 변환이 필요한 문법은 Vite가 처리하는 코드에서만 사용해요. Node 실행 코드의 경로와 문법은 전용 설정과 ESLint로 검사해요.
+- `ssr/server/`와 `ssr/shared/`는 Vite 변환 없이 실행할 수 있도록 Node.js용 `tsconfig.json`의 `NodeNext` 모듈 해석과 `erasableSyntaxOnly`를 적용해요. 내부 런타임 상대 import는 `.ts` 확장자를 쓰고 JSON을 직접 import할 때는 Node.js의 JSON 모듈 규칙을 따라요. JSX는 Vite가 처리하는 코드에서 사용하고 타입 상수 선언은 [공통 컨벤션](../engineering/conventions.md#상수와-리터럴-타입을-정의해요)을 따라요. Node 실행 코드의 경로와 문법은 전용 설정과 ESLint로 검사해요.
 - Node.js 내장 모듈은 `ssr/server/`, `ssr/rendering/`, 서버 렌더 엔트리 같은 서버 전용 코드에서 사용해요. 브라우저에서 실행될 수 있는 코드의 실행 import, re-export와 정적으로 식별 가능한 동적 로드는 공통 AST 규칙으로 검사해요. 비밀 환경 변수와 요청별 인증 정보도 서버 범위에서 관리해요.
 - 개발 서버는 Vite Environment API의 SSR ModuleRunner로 서버 엔트리를 불러오고 변경된 모듈을 반영해요. 브라우저는 React Fast Refresh를 사용하고, TanStack Router의 브라우저 전용 라우트 HMR 코드는 SSR 환경과의 호환성을 위해 비활성화해요. 프로덕션에서는 `dist/client`의 에셋과 `dist/server`의 렌더 함수를 사용해요.
 - 서버와 클라이언트가 같은 라우트 트리와 화면 컴포넌트를 사용해요. 컴포넌트와 모듈 초기화 과정에서는 브라우저 전용 API(`window`, `document`, `localStorage` 등)에 직접 접근하지 않아요. 브라우저 전용 처리는 `useEffect`나 `import.meta.env.SSR` 분기로 격리하고 첫 렌더 결과가 양쪽에서 일치하도록 해요.

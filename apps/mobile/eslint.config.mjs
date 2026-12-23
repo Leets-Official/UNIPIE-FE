@@ -10,11 +10,18 @@ import requireTypedRouteParams from './eslint-rules/require-typed-route-params.m
 
 export default defineConfig(
   { ignores: ['dist', '.expo', 'expo-env.d.ts', 'src/shared/ui/eli/**'] },
-  createSharedConfig({ platform: 'mobile', js, tseslint, reactHooks, boundaries, globals }),
+  createSharedConfig({
+    platform: 'mobile',
+    js,
+    tseslint,
+    reactHooks,
+    boundaries,
+    globals,
+    prettier,
+  }),
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { unipie: { rules: { 'require-typed-route-params': requireTypedRouteParams } } },
     rules: { 'unipie/require-typed-route-params': 'error' },
   },
-  prettier,
 );

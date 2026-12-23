@@ -22,10 +22,31 @@ Unipie 웹·앱의 공통 코드 기준이에요. 코드의 변경 용이성은 
 - 비동기 작업의 Promise에는 `await` 또는 오류를 처리하는 후속 동작을 연결해요. 의도적으로 결과를 기다리지 않는 경우에는 실패 처리 여부를 확인하고 `void`로 의도를 드러내요. `no-floating-promises`로 검사해요.
 - 각 앱의 `@/` 별칭은 해당 앱의 `src/`를 가리켜요. 소스 코드는 named export를 기본으로 하고, 라우트 진입점의 export 형식은 프레임워크의 규칙을 따라요. ESLint로 검사해요.
 - 두 앱은 ESLint 10과 루트 `eslint.shared.mjs`의 공통 규칙을 사용하고 각 앱에서 필요한 플랫폼 규칙을 더해요. Prettier는 들여쓰기 2칸, 작은따옴표, 세미콜론, LF 개행을 루트 설정으로 통일해요. 린트 경고도 검사 실패로 처리해요.
+- `if`·`else`와 반복문의 본문에는 중괄호를 사용해요. 한 줄의 `return`이나 `throw`도 같은 규칙을 적용해요. `curly: ['error', 'all']`로 자체 TS·TSX 소스를 검사해요. 조건문을 확장할 때 기존 제어 흐름을 쉽게 확인하고 여러 줄을 추가할 때 변경 범위를 줄일 수 있어요. [중괄호 토론](https://github.com/toss/frontend-fundamentals/discussions/41), [ESLint curly](https://eslint.org/docs/latest/rules/curly)
 - VS Code에서 저장소 루트를 열면 [워크스페이스 설정](../../.vscode/settings.json)의 `eslint.workingDirectories`에 따라 앱별 ESLint 설정을 사용해요. 공통 ESLint 설정을 변경한 뒤 이전 진단이 남아 있으면 명령 팔레트에서 `ESLint: Restart ESLint Server`를 실행해요.
 - 웹의 SSR 실행 코드도 공통 소스 규칙을 따르고 Node.js와 Vite의 실행 환경별 검사는 [웹 지침](../web/guidelines.md#서버-렌더링ssr)을 확인해요.
 - React Hooks의 호출 순서, 의존성, 불변성, 렌더링 중 상태 변경 등 코드의 정확성과 관련된 규칙을 적용해요. 컴파일러 최적화 호환성에 해당하는 `incompatible-library`와 `unsupported-syntax` 진단은 필수 검사에서 제외하고 실제로 문제가 있는 컴포넌트에서 확인해요.
 - Node.js는 루트 `.node-version`과 앱의 `engines.node`에 지정한 버전을 사용해요. 각 앱의 `packageManager`와 `engines`에 설치 도구 버전을 고정하고 앱별 lockfile을 함께 관리해요. 도구 버전을 바꾸면 양쪽 앱의 호환성을 확인해요.
+
+## 상수와 리터럴 타입을 정의해요
+
+- 타입에서만 사용하는 유한한 값의 집합은 리터럴 유니온으로 표현해요. 실행 중에도 이름이 있는 값의 참조가 필요하면 `as const` 객체 또는 배열을 선언하고 해당 값에서 타입을 추론해요.
+- 외부 입력의 값 집합은 합의된 API 계약과 Zod 스키마를 기준으로 정의해요. 스키마가 이미 필요한 타입을 제공할 때는 같은 값 집합을 별도로 선언하지 않아요.
+- 자체 실행 코드에 `enum`과 `const enum`을 선언하는 것은 금지하고 `no-restricted-syntax`로 검사해요. 외부 계약의 앰비언트 `declare enum` 타입 선언은 허용해요. Vite, Metro와 Node.js 직접 실행 환경에서 같은 TypeScript 선언 방식으로 값을 관리하면 런타임 변환이나 `const enum` 인라이닝 방식에 대한 의존성을 줄일 수 있어요.
+- 객체를 `as const`로 선언한 경우에도 실제 런타임 불변성이 필요한지 확인해요. 사용되지 않는 상수의 제거 여부는 [번들링 지침](bundling.md#의존성과-에셋을-관리해요)에 따라 실제 빌드 결과로 판단해요.
+
+```ts
+type SortDirection = 'asc' | 'desc';
+
+const sortOrder = {
+  ascending: 'asc',
+  descending: 'desc',
+} as const;
+
+type SortOrder = (typeof sortOrder)[keyof typeof sortOrder];
+```
+
+참고 문서 [enum과 as const 토론](https://github.com/toss/frontend-fundamentals/discussions/6), [TypeScript Enums](https://www.typescriptlang.org/docs/handbook/enums.html)
 
 ## 반복되는 실수를 정적 분석으로 예방해요
 
@@ -35,10 +56,13 @@ Unipie 웹·앱의 공통 코드 기준이에요. 코드의 변경 용이성은 
 - 플랫폼 전용 규칙은 해당 앱의 `eslint-rules/`에 두고, 두 앱에 적용하는 규칙은 루트 `eslint-rules/`에 두어 `eslint.shared.mjs`에서 연결해요. 오류 메시지에는 수정에 사용할 함수나 패턴을 알려줘요.
 - 자체 규칙을 추가하거나 수정할 때는 `RuleTester`로 허용되는 코드와 위반 코드, 경계 사례를 검증하고 대상 앱의 `check`에 연결해요. 수정 결과의 의미가 확실할 때 자동 수정을 사용해요.
 
-| 자체 AST 규칙 | 검사 범위 |
+| 검사 규칙 | 검사 범위 |
 | --- | --- |
 | `unipie-shared/no-nested-ternary` | 자체 TS·TSX의 같은 조건식 안에 중첩된 삼항. [가독성 기준](code-quality.md#위에서-아래로-자연스럽게-읽히게-해요) |
+| `unipie-shared/no-numeric-jsx-guard` | JSX 자식과 JSX를 직접 반환하는 `&&`의 숫자·bigint 조건을 타입 정보로 검사. 숫자가 포함된 유니온도 검사하며 일반 계산·JSX 속성은 제외 |
 | `unipie-shared/no-restricted-runtime-imports` | Axios 실행 코드와 웹의 실행 환경별 모듈 제한. 정적 import·re-export, 문자열로 식별 가능한 동적 import와 require |
+| `curly` | 자체 소스의 조건문·반복문 본문에 중괄호 사용 |
+| `no-restricted-syntax` | 라우트 진입점을 포함한 자체 소스의 런타임 enum·const enum 선언 제한 |
 
 import 경계, named export, 타입 안전성과 Promise 처리도 공통 설정에서 검사해요. [웹 지침](../web/guidelines.md)과 [앱 지침](../mobile/guidelines.md)에서 플랫폼별 AST 규칙과 예외를 확인해요.
 

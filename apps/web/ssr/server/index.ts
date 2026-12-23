@@ -14,7 +14,9 @@ const { values } = parseArgs({
 });
 
 const production = values.production || process.env.NODE_ENV === 'production';
-if (production) process.env.NODE_ENV = 'production';
+if (production) {
+  process.env.NODE_ENV = 'production';
+}
 
 const host = values.host ?? process.env.HOST ?? '127.0.0.1';
 const port = Number(values.port ?? process.env.PORT ?? (production ? '4173' : '5173'));

@@ -29,6 +29,108 @@ export const noNestedTernary = {
   },
 };
 
+// React에서 숫자 조건의 0이나 NaN이 자식으로 렌더링되는 것을 예방해요.
+export const noNumericJsxGuard = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      numericGuard:
+        'JSX의 && 조건은 숫자를 직접 전달하지 말고 의도에 맞는 boolean 비교식을 사용해요.',
+    },
+  },
+  create(context) {
+    const { program, esTreeNodeToTSNodeMap } = context.sourceCode.parserServices;
+    const checker = program.getTypeChecker();
+    const numberType = checker.getNumberType();
+    const bigintType = checker.getBigIntType();
+    const booleanType = checker.getBooleanType();
+
+    function isNumericGuard(expression) {
+      const type = checker.getTypeAtLocation(esTreeNodeToTSNodeMap.get(expression));
+      const constraint = checker.getBaseConstraintOfType(type) ?? type;
+      const variants = constraint.isUnion() ? constraint.types : [constraint];
+
+      return variants.some(
+        (variant) =>
+          (checker.isTypeAssignableTo(variant, numberType) ||
+            checker.isTypeAssignableTo(variant, bigintType)) &&
+          !checker.isTypeAssignableTo(variant, booleanType),
+      );
+    }
+
+    function checkRenderedExpression(expression, knownRendered, suppressFalsy = false) {
+      if (expression.type === 'JSXElement' || expression.type === 'JSXFragment') {
+        return true;
+      }
+      if (expression.type === 'LogicalExpression') {
+        const rightHasJsx = checkRenderedExpression(expression.right, knownRendered, suppressFalsy);
+        // ||의 왼쪽에서 반환된 0이나 NaN은 뒤의 값으로 대체돼요.
+        const leftHasJsx =
+          expression.operator !== '&&' &&
+          checkRenderedExpression(
+            expression.left,
+            knownRendered,
+            suppressFalsy || expression.operator === '||',
+          );
+        if (
+          expression.operator === '&&' &&
+          !suppressFalsy &&
+          (knownRendered || rightHasJsx) &&
+          isNumericGuard(expression.left)
+        ) {
+          context.report({ node: expression.left, messageId: 'numericGuard' });
+        }
+        return rightHasJsx || leftHasJsx;
+      }
+      if (expression.type === 'ConditionalExpression') {
+        const consequentHasJsx = checkRenderedExpression(
+          expression.consequent,
+          knownRendered,
+          suppressFalsy,
+        );
+        const alternateHasJsx = checkRenderedExpression(
+          expression.alternate,
+          knownRendered,
+          suppressFalsy,
+        );
+        return consequentHasJsx || alternateHasJsx;
+      }
+      if (
+        [
+          'TSAsExpression',
+          'TSSatisfiesExpression',
+          'TSNonNullExpression',
+          'TSTypeAssertion',
+        ].includes(expression.type)
+      ) {
+        return checkRenderedExpression(expression.expression, knownRendered, suppressFalsy);
+      }
+      return false;
+    }
+
+    return {
+      JSXExpressionContainer(node) {
+        // JSX 속성이나 독립 함수의 계산은 렌더링 자식 조건과 구분해요.
+        if (node.parent.type === 'JSXElement' || node.parent.type === 'JSXFragment') {
+          checkRenderedExpression(node.expression, true);
+        }
+      },
+      ReturnStatement(node) {
+        // JSX를 직접 반환하는 조건식도 검사하고 일반 계산 결과에는 제한을 적용하지 않아요.
+        if (node.argument) {
+          checkRenderedExpression(node.argument, false);
+        }
+      },
+      ArrowFunctionExpression(node) {
+        if (node.body.type !== 'BlockStatement') {
+          checkRenderedExpression(node.body, false);
+        }
+      },
+    };
+  },
+};
+
 function staticModuleName(node) {
   if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
   if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) {
