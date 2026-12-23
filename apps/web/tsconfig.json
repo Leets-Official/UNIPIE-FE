@@ -17,5 +17,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "ssr", "vite.config.ts"]
+  "include": ["src", "ssr", "vite.config.ts"],
+  "exclude": ["ssr/server"]
 }

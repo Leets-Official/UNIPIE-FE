@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { PageLoader } from './createPageLoader.ts';
+import { logSsrError } from '../shared/logSsrError.ts';
 
 // Express 요청과 Web Request·Response 사이의 변환을 담당해요.
 export function createSsrRequestHandler(loadPage: PageLoader): RequestHandler {
@@ -43,7 +44,7 @@ export function createSsrRequestHandler(loadPage: PageLoader): RequestHandler {
       res.status(response.status).send(body);
     } catch (error) {
       if (controller.signal.aborted) return;
-      console.error(error);
+      logSsrError('http', error);
       res.setHeader('Cache-Control', 'no-store');
       res.status(500).type('text/plain').send('페이지를 렌더링할 수 없어요.');
     }

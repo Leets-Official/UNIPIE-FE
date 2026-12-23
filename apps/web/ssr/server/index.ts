@@ -26,5 +26,7 @@ const loadPage = await createPageLoader(app, server, production);
 app.use(createSsrRequestHandler(loadPage));
 
 server.listen(port, host, () => {
-  console.log(`Unipie SSR: http://${host}:${port}`);
+  const address = server.address();
+  const listeningPort = typeof address === 'object' && address ? address.port : port;
+  console.log(`Unipie SSR: http://${host}:${listeningPort}`);
 });

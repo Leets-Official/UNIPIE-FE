@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { test } from 'node:test';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { URL } from 'node:url';
+import { inspect } from 'node:util';
+import { createSsrRequestHandler } from '../ssr/server/createSsrRequestHandler.ts';
 
 process.env.NODE_ENV = 'production';
 
@@ -72,7 +77,7 @@ function createFailureRouter(options) {
   return createRouter({ routeTree: rootRoute.addChildren([errorRoute]) });
 }
 
-test('로더와 컴포넌트 오류는 안전한 공통 500 화면으로 응답하고 서버에 기록해요', async (t) => {
+test('로더와 컴포넌트 오류는 안전한 500 화면과 진단 정보를 남겨요', async (t) => {
   const logged = t.mock.method(globalThis.console, 'error', () => {});
   const detail = 'private SSR error detail';
   const failures = [
@@ -83,7 +88,7 @@ test('로더와 컴포넌트 오류는 안전한 공통 500 화면으로 응답�
     },
     {
       loader: () => {
-        throw { detail };
+        throw { detail, config: { headers: { Authorization: 'private SSR token' } } };
       },
     },
     {
@@ -107,6 +112,99 @@ test('로더와 컴포넌트 오류는 안전한 공통 500 화면으로 응답�
     assert.match(html, /페이지를 불러오지 못했어요\./);
     assert.doesNotMatch(html, /private SSR error detail|Show Error|\$_TSR|<script/);
     const loggedDetails = logged.mock.calls.slice(countBefore).flatMap((call) => call.arguments);
-    assert.ok(loggedDetails.some((value) => value?.message === detail || value?.detail === detail));
+    assert.ok(loggedDetails.some((value) => value?.stage === 'route' || value?.stage === 'render'));
+    assert.doesNotMatch(
+      inspect(loggedDetails, { depth: null }),
+      /private SSR error detail|private SSR token/,
+    );
   }
+});
+
+test('HTTP 실행 단계 오류의 원본 요청 정보는 로그에 기록하지 않아요', async (t) => {
+  const logged = t.mock.method(globalThis.console, 'error', () => {});
+  const handler = createSsrRequestHandler(() => {
+    throw new Error('private HTTP authorization');
+  });
+  const req = {
+    method: 'GET',
+    headers: {},
+    protocol: 'http',
+    get: () => 'localhost',
+    originalUrl: '/',
+  };
+  const response = { status: 0, body: '', headers: {} };
+  const res = {
+    once() {},
+    setHeader(name, value) {
+      response.headers[name] = value;
+    },
+    status(code) {
+      response.status = code;
+      return this;
+    },
+    type() {
+      return this;
+    },
+    send(body) {
+      response.body = body;
+    },
+  };
+  await handler(req, res);
+  assert.equal(response.status, 500);
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+  assert.equal(response.body, '페이지를 렌더링할 수 없어요.');
+  assert.deepEqual(logged.mock.calls[0].arguments, [
+    'SSR 오류',
+    { stage: 'http', errorKind: 'Error', routeId: undefined },
+  ]);
+});
+
+test('운영 Node SSR 서버가 HTML·정적 에셋·404 응답을 제공해요', { timeout: 10000 }, async (t) => {
+  const server = spawn(
+    process.execPath,
+    ['ssr/server/index.ts', '--production', '--host', '127.0.0.1', '--port', '0'],
+    { cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  const exited = once(server, 'exit');
+  t.after(async () => {
+    if (server.exitCode === null && server.signalCode === null) server.kill();
+    await exited;
+  });
+
+  let output = '';
+  let errors = '';
+  server.stderr.setEncoding('utf8').on('data', (chunk) => {
+    errors += chunk;
+  });
+  server.stdout.setEncoding('utf8');
+  const base = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('SSR 서버 시작 시간 초과')), 8000);
+    server.stdout.on('data', (chunk) => {
+      output += chunk;
+      const match = output.match(/Unipie SSR: (http:\/\/127\.0\.0\.1:\d+)/);
+      if (match) {
+        clearTimeout(timer);
+        resolve(match[1]);
+      }
+    });
+    server.once('exit', () => {
+      clearTimeout(timer);
+      reject(new Error(errors || 'SSR 서버가 종료됐어요.'));
+    });
+    server.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+
+  const root = await globalThis.fetch(base);
+  assert.equal(root.status, 200);
+  assert.equal(root.headers.get('cache-control'), 'no-store');
+  const html = await root.text();
+  assert.match(html, /<h1>Unipie<\/h1>/);
+  const style = html.match(/href="(\/assets\/[^"]+\.css)"/)?.[1];
+  assert.ok(style);
+  assert.equal((await globalThis.fetch(base + style)).status, 200);
+  assert.equal((await globalThis.fetch(base + '/unknown-route')).status, 404);
+  assert.equal((await globalThis.fetch(base + '/index.html')).status, 404);
 });

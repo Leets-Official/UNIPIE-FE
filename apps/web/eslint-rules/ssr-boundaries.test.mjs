@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
+import ts from 'typescript';
 
 test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지해요', async (t) => {
   const project = resolve(import.meta.dirname, '..');
@@ -13,10 +14,18 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
   // 실제 소스와 개발 서버에 영향 없이 새 파일을 포함한 저장소 구조를 검증해요.
   const web = join(root, 'apps/web');
   await mkdir(join(web, 'eslint-rules'), { recursive: true });
+  await mkdir(join(web, 'ssr/server'), { recursive: true });
+  await mkdir(join(root, 'eslint-rules'), { recursive: true });
   await symlink(join(project, 'node_modules'), join(web, 'node_modules'), 'junction');
   await copyFile(resolve(project, '../../eslint.shared.mjs'), join(root, 'eslint.shared.mjs'));
+  await copyFile(
+    resolve(project, '../../eslint-rules/source-rules.mjs'),
+    join(root, 'eslint-rules/source-rules.mjs'),
+  );
   await copyFile(join(project, 'eslint.config.mjs'), join(web, 'eslint.config.mjs'));
   await copyFile(join(project, 'tsconfig.json'), join(web, 'tsconfig.json'));
+  await copyFile(join(project, 'ssr/server/tsconfig.json'), join(web, 'ssr/server/tsconfig.json'));
+  await writeFile(join(web, 'package.json'), '{"type":"module"}');
   await copyFile(
     join(project, 'eslint-rules/no-manual-memoization.mjs'),
     join(web, 'eslint-rules/no-manual-memoization.mjs'),
@@ -32,8 +41,10 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
     'ssr/entry-client.tsx': 'import { formatHtml } from "./formatHtml"; void formatHtml;',
     'ssr/entry-server.tsx': 'export function render() {}',
     'ssr/rendering/renderPage.tsx': 'export function renderPage() {}',
+    'ssr/shared/renderContract.ts': 'export type RenderPage = () => void;',
+    'ssr/shared/logSsrError.ts': 'export function logSsrError() {}',
     'ssr/server/index.ts':
-      'import type { render } from "../entry-server"; export type Renderer = typeof render; export function start() {}',
+      'import type { RenderPage } from "../shared/renderContract.ts"; import { logSsrError } from "../shared/logSsrError.ts"; logSsrError(); export type Renderer = RenderPage; export function start() {}',
   };
   for (const [file, source] of Object.entries(files)) {
     const path = join(web, file);
@@ -67,12 +78,40 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
     {
       file: 'ssr/server/index.ts',
       source: 'import axios from "axios"; void axios;',
-      rules: ['no-restricted-imports'],
+      rules: ['unipie-shared/no-restricted-runtime-imports'],
+    },
+    {
+      file: 'ssr/server/index.ts',
+      source: 'import { logSsrError } from "../shared/logSsrError.js"; void logSsrError;',
+      rules: ['unipie-shared/no-restricted-runtime-imports'],
     },
     {
       file: 'ssr/server/index.ts',
       source: 'import { render } from "../entry-server"; void render;',
       rules: ['boundaries/dependencies'],
+    },
+    {
+      file: 'ssr/server/index.ts',
+      source:
+        'import type { render } from "../entry-server"; export type Renderer = typeof render;',
+      rules: ['boundaries/dependencies'],
+    },
+    {
+      file: 'src/pages/home/HomePage.tsx',
+      source: 'import { readFile } from "node:fs/promises"; export const getFile = readFile;',
+      rules: ['unipie-shared/no-restricted-runtime-imports'],
+    },
+    {
+      file: 'src/pages/home/HomePage.tsx',
+      source:
+        'export async function load() { const { default: axios } = await import("axios"); return axios; }',
+      rules: ['unipie-shared/no-restricted-runtime-imports'],
+    },
+    {
+      file: 'src/pages/home/HomePage.tsx',
+      source:
+        'export function status(a: boolean, b: boolean, c: boolean) { return (a ? b : c) ? 1 : 2; }',
+      rules: ['unipie-shared/no-nested-ternary'],
     },
     {
       file: 'ssr/entry-client.tsx',
@@ -101,4 +140,21 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
     const ruleIds = result.messages.map(({ ruleId }) => ruleId);
     for (const rule of rules) assert.ok(ruleIds.includes(rule), `${file}: ${rule}`);
   }
+
+  // Vite와 별도로 Node 실행용 TypeScript가 실제로 지원하지 않는 문법과 경로를 검사해요.
+  const configPath = join(web, 'ssr/server/tsconfig.json');
+  const config = ts.readConfigFile(configPath, ts.sys.readFile);
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(configPath));
+  const validProgram = ts.createProgram(parsed.fileNames, parsed.options);
+  assert.deepEqual(ts.getPreEmitDiagnostics(validProgram), []);
+
+  const invalidServerFile = join(web, 'ssr/server/invalid.ts');
+  await writeFile(
+    invalidServerFile,
+    'import { logSsrError } from "../shared/logSsrError"; logSsrError(); export enum Mode { Dev, Prod }',
+  );
+  const invalidProgram = ts.createProgram([...parsed.fileNames, invalidServerFile], parsed.options);
+  const codes = ts.getPreEmitDiagnostics(invalidProgram).map((diagnostic) => diagnostic.code);
+  assert.ok(codes.includes(2835), '확장자를 생략한 상대 import');
+  assert.ok(codes.includes(1294), 'Node 타입 제거 모드의 enum');
 });

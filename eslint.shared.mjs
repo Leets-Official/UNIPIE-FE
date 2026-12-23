@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { noNestedTernary, noRestrictedRuntimeImports } from './eslint-rules/source-rules.mjs';
 
 const root = import.meta.dirname;
 const ownApp = '{{ from.element.captured.app }}';
@@ -6,14 +7,18 @@ const ownFileApp = '{{ from.file.captured.app }}';
 
 const mobileEnvRules = [
   {
-    selector:
-      'MemberExpression[object.type="MemberExpression"][object.object.name="process"][object.property.name="env"][computed=true], MemberExpression[object.name="process"][computed=true][property.value="env"]',
+    selector: 'MemberExpression[object.name="process"][computed=true][property.value="env"]',
     message: 'Expo 환경 변수는 process.env.EXPO_PUBLIC_NAME 형식으로 사용해요.',
   },
   {
     selector:
-      'VariableDeclarator[init.type="MemberExpression"][init.object.name="process"][init.property.name="env"]',
-    message: '환경 변수 객체를 별칭으로 저장하거나 구조 분해하지 말고 각 변수를 직접 참조해요.',
+      'MemberExpression[object.name="process"][property.name="env"][computed=false]:not(MemberExpression[computed=false] > MemberExpression.object)',
+    message: 'Expo 환경 변수는 process.env.EXPO_PUBLIC_NAME 형식으로 직접 참조해요.',
+  },
+  {
+    selector:
+      ':matches(VariableDeclarator[init.name="process"], AssignmentExpression[right.name="process"]) > ObjectPattern > Property:matches([key.name="env"], [key.value="env"])',
+    message: 'process에서 env 객체를 분리하지 말고 환경 변수를 직접 참조해요.',
   },
 ];
 
@@ -27,7 +32,15 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
     ...tseslint.configs.recommended,
     {
       files: applicationFiles,
-      plugins: { boundaries },
+      plugins: {
+        boundaries,
+        'unipie-shared': {
+          rules: {
+            'no-nested-ternary': noNestedTernary,
+            'no-restricted-runtime-imports': noRestrictedRuntimeImports,
+          },
+        },
+      },
       languageOptions: {
         parserOptions: {
           projectService: true,
@@ -105,6 +118,11 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
             capture: ['app'],
           },
           {
+            category: 'ssr-shared',
+            pattern: 'apps/*/ssr/shared/**/*',
+            capture: ['app'],
+          },
+          {
             category: 'ssr-support',
             pattern: 'apps/*/ssr/**/*',
             capture: ['app'],
@@ -127,6 +145,8 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
         },
       },
       rules: {
+        'unipie-shared/no-nested-ternary': 'error',
+        'unipie-shared/no-restricted-runtime-imports': ['error', { axios: true }],
         '@typescript-eslint/no-explicit-any': 'error',
         '@typescript-eslint/no-unsafe-assignment': 'error',
         '@typescript-eslint/no-unsafe-argument': 'error',
@@ -159,7 +179,7 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
                 allow: {
                   to: {
                     file: {
-                      categories: ['ssr-support', 'application-support'],
+                      categories: ['ssr-support', 'ssr-shared', 'application-support'],
                       captured: { app: ownFileApp },
                     },
                   },
@@ -185,17 +205,19 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
                 from: { file: { categories: 'ssr-server' } },
                 allow: {
                   to: {
-                    file: { categories: 'ssr-server', captured: { app: ownFileApp } },
+                    file: {
+                      categories: ['ssr-server', 'ssr-shared'],
+                      captured: { app: ownFileApp },
+                    },
                   },
                 },
               },
               {
-                // Node 실행 코드는 Vite 렌더 진입점의 타입 계약만 참조해요.
-                from: { file: { categories: 'ssr-server' } },
-                dependency: { kind: 'type' },
+                // Node와 Vite가 함께 쓰는 SSR 계약·진단 모듈은 서로의 실행 코드에 의존하지 않아요.
+                from: { file: { categories: 'ssr-shared' } },
                 allow: {
                   to: {
-                    file: { categories: 'entry-server', captured: { app: ownFileApp } },
+                    file: { categories: 'ssr-shared', captured: { app: ownFileApp } },
                   },
                 },
               },
@@ -351,29 +373,8 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
       },
     },
     {
-      files: applicationFiles,
-      ignores: ['src/shared/api/**'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'axios',
-                allowTypeImports: true,
-                message: '공통 Axios 클라이언트를 사용해요.',
-              },
-            ],
-            patterns: [
-              {
-                group: ['axios/*'],
-                allowTypeImports: true,
-                message: '공통 Axios 클라이언트를 사용해요.',
-              },
-            ],
-          },
-        ],
-      },
+      files: ['src/shared/api/**/*.{ts,tsx}'],
+      rules: { 'unipie-shared/no-restricted-runtime-imports': 'off' },
     },
     { files: ['*.{ts,mjs}'], languageOptions: { globals: globals.node } },
   ];

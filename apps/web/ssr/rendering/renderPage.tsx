@@ -10,6 +10,7 @@ import {
 import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { AppError } from '@/application/AppError';
 import { createEmotionCache } from '@/application/createEmotionCache';
+import { logSsrError } from '../shared/logSsrError';
 
 // 500 응답에는 공통 오류 화면만 제공해 라우트의 오류와 캐시가 브라우저에 전달되지 않게 해요.
 function createErrorResponse() {
@@ -46,7 +47,7 @@ export async function renderPage<TRouter extends AnyRouter>(
       if (getSsrStatus(router) >= 500) {
         for (const match of router.state.matches) {
           if (match.status === 'error') {
-            console.error('SSR 라우트 오류', match.routeId, match.error);
+            logSsrError('route', match.error, match.routeId);
           }
         }
         return createErrorResponse();
@@ -59,7 +60,7 @@ export async function renderPage<TRouter extends AnyRouter>(
         signal: request.signal,
         onError(error) {
           renderFailed = true;
-          if (!request.signal.aborted) console.error('SSR 렌더링 오류', error);
+          if (!request.signal.aborted) logSsrError('render', error);
         },
       });
       await stream.allReady;
@@ -84,7 +85,7 @@ export async function renderPage<TRouter extends AnyRouter>(
     });
   } catch (error) {
     if (request.signal.aborted) throw error;
-    console.error('SSR 요청 처리 오류', error);
+    logSsrError('request', error);
     return createErrorResponse();
   }
 }

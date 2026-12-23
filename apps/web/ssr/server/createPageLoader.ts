@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import express from 'express';
 import type { Express } from 'express';
-import type { render } from '../entry-server';
+import type { RenderPage } from '../shared/renderContract.ts';
 
-type ServerEntry = { render: typeof render };
+type ServerEntry = { render: RenderPage };
 type Page = { template: string; entry: ServerEntry };
 export type PageLoader = (url: string) => Page | Promise<Page>;
 
