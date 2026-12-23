@@ -1,6 +1,6 @@
 # 공통 코드·문서 컨벤션
 
-Unipie 웹·앱의 공통 코드 기준이에요. 세부 배치는 [웹 지침](../web/guidelines.md)과 [앱 지침](../mobile/guidelines.md)을 함께 확인해요.
+Unipie 웹·앱의 공통 코드 기준이에요. 코드의 변경 용이성은 [코드 품질 지침](code-quality.md), 플랫폼별 세부 구현은 [웹 지침](../web/guidelines.md)과 [앱 지침](../mobile/guidelines.md)을 함께 확인해요.
 
 ## 이름을 정해요
 
@@ -13,7 +13,7 @@ Unipie 웹·앱의 공통 코드 기준이에요. 세부 배치는 [웹 지침](
 | 설정과 라우트 진입점 | 도구와 프레임워크의 파일명 규칙을 따라요 | `package.json`, `index.ts` |
 | 상세 지침 | 설명적인 소문자 파일명을 써요 | `architecture.md` |
 
-모든 에이전트는 루트 `AGENTS.md`를 공통 진입점으로 사용해요. 외부 도구가 생성하는 파일은 해당 도구의 경로와 이름 규칙을 따라요.
+외부 도구가 생성하는 파일은 해당 도구의 경로와 이름 규칙을 따라요.
 
 ## 코드와 도구를 관리해요
 
@@ -22,6 +22,8 @@ Unipie 웹·앱의 공통 코드 기준이에요. 세부 배치는 [웹 지침](
 - 비동기 작업의 Promise에는 `await` 또는 오류를 처리하는 후속 동작을 연결해요. 의도적으로 결과를 기다리지 않는 경우에는 실패 처리 여부를 확인하고 `void`로 의도를 드러내요. `no-floating-promises`로 검사해요.
 - 각 앱의 `@/` 별칭은 해당 앱의 `src/`를 가리켜요. 소스 코드는 named export를 기본으로 하고, 라우트 진입점의 export 형식은 프레임워크의 규칙을 따라요. ESLint로 검사해요.
 - 두 앱은 ESLint 10과 루트 `eslint.shared.mjs`의 공통 규칙을 사용하고 각 앱에서 필요한 플랫폼 규칙을 더해요. Prettier는 들여쓰기 2칸, 작은따옴표, 세미콜론, LF 개행을 루트 설정으로 통일해요. 린트 경고도 검사 실패로 처리해요.
+- VS Code에서 저장소 루트를 열면 [워크스페이스 설정](../../.vscode/settings.json)의 `eslint.workingDirectories`에 따라 앱별 ESLint 설정을 사용해요. 공통 ESLint 설정을 변경한 뒤 이전 진단이 남아 있으면 명령 팔레트에서 `ESLint: Restart ESLint Server`를 실행해요.
+- 웹의 SSR 실행 코드도 공통 소스 규칙을 따르고 Node.js와 Vite의 실행 환경별 검사는 [웹 지침](../web/guidelines.md#서버-렌더링ssr)을 확인해요.
 - React Hooks의 호출 순서, 의존성, 불변성, 렌더링 중 상태 변경 등 코드의 정확성과 관련된 규칙을 적용해요. 컴파일러 최적화 호환성에 해당하는 `incompatible-library`와 `unsupported-syntax` 진단은 필수 검사에서 제외하고 실제로 문제가 있는 컴포넌트에서 확인해요.
 - Node.js는 루트 `.node-version`과 앱의 `engines.node`에 지정한 버전을 사용해요. 각 앱의 `packageManager`와 `engines`에 설치 도구 버전을 고정하고 앱별 lockfile을 함께 관리해요. 도구 버전을 바꾸면 양쪽 앱의 호환성을 확인해요.
 
@@ -30,10 +32,15 @@ Unipie 웹·앱의 공통 코드 기준이에요. 세부 배치는 [웹 지침](
 - 합의된 규칙을 코드 리뷰에서 반복해서 확인해야 한다면 TypeScript나 ESLint로 검사할 수 있는지 먼저 확인해요. 타입 계약은 TypeScript, 코드 구조와 라이브러리 사용 방식은 ESLint, 실행 중 들어오는 외부 입력은 Zod로 검사해요.
 - 기존 ESLint 규칙과 플러그인을 먼저 활용해요. 프로젝트 고유의 간단한 구문은 `no-restricted-syntax`의 AST 셀렉터로 표현하고, 실제 import나 선언 및 호출 관계를 구분해야 하면 자체 규칙을 작성해요.
 - 자체 규칙은 소스 문자열 검색보다 AST 노드, 스코프와 필요한 경우 타입 정보를 사용해 검사해요. 별칭, 같은 이름의 지역 변수, 정상 코드가 포함하는 문자열 등에서 오탐이 생기지 않는지 확인해요.
-- 자체 규칙은 적용 대상 앱의 `eslint-rules/`에 두고 앱의 ESLint 설정에서 연결해요. 여러 플랫폼에 실제로 필요한 규칙은 공통 설정에서 관리해요. 오류 메시지에는 수정에 사용할 함수나 패턴을 알려줘요.
+- 플랫폼 전용 규칙은 해당 앱의 `eslint-rules/`에 두고, 두 앱에 적용하는 규칙은 루트 `eslint-rules/`에 두어 `eslint.shared.mjs`에서 연결해요. 오류 메시지에는 수정에 사용할 함수나 패턴을 알려줘요.
 - 자체 규칙을 추가하거나 수정할 때는 `RuleTester`로 허용되는 코드와 위반 코드, 경계 사례를 검증하고 대상 앱의 `check`에 연결해요. 수정 결과의 의미가 확실할 때 자동 수정을 사용해요.
 
-현재 import 경계, named export와 Axios 직접 import 제한은 공통 설정에서 검사해요. [웹 지침](../web/guidelines.md)의 React Compiler 메모이제이션 규칙과 [앱 지침](../mobile/guidelines.md)의 타입 안전 라우팅은 플랫폼별 AST 규칙으로 검사해요.
+| 자체 AST 규칙 | 검사 범위 |
+| --- | --- |
+| `unipie-shared/no-nested-ternary` | 자체 TS·TSX의 같은 조건식 안에 중첩된 삼항. [가독성 기준](code-quality.md#위에서-아래로-자연스럽게-읽히게-해요) |
+| `unipie-shared/no-restricted-runtime-imports` | Axios 실행 코드와 웹의 실행 환경별 모듈 제한. 정적 import·re-export, 문자열로 식별 가능한 동적 import와 require |
+
+import 경계, named export, 타입 안전성과 Promise 처리도 공통 설정에서 검사해요. [웹 지침](../web/guidelines.md)과 [앱 지침](../mobile/guidelines.md)에서 플랫폼별 AST 규칙과 예외를 확인해요.
 
 참고 문서 [ESLint와 AST로 코드 퀄리티 높이기](https://toss.tech/article/improving-code-quality-via-eslint-and-ast), [ESLint Custom Rules](https://eslint.org/docs/latest/extend/custom-rules)
 
@@ -57,18 +64,18 @@ Unipie 웹·앱의 공통 코드 기준이에요. 세부 배치는 [웹 지침](
 Section → 전용 Query Hook → 개별 API 함수 → 공통 Axios client
 ```
 
-- API 요청 하나마다 이름을 가진 함수와 파일을 두고, 전용 Query Hook이 조회·변경 상태를 관리해요. Query Hook은 실제 사용처 가까이에 배치해요.
+- API 요청 하나마다 이름을 가진 함수와 파일을 두고, 전용 Query·Mutation Hook이 조회·변경 상태를 관리해요. 조회 Hook은 Query 결과 객체를, 변경 Hook은 Mutation 결과 객체를 반환해요. 파생 데이터만 제공하거나 Suspense 등 실행 계약이 다른 함수는 역할이 드러나는 이름을 사용해요. 배치는 [저장소 구조](architecture.md#화면과-기능을-조립해요)를 따라요.
 - 실제 서버 Query를 처음 연결할 때 Query Key 의존성과 QueryClient 안정성을 검사하는 [TanStack Query ESLint 규칙](https://tanstack.com/query/latest/docs/eslint/eslint-plugin-query)의 적용 범위를 확인해요.
-- 공통 Axios 클라이언트는 HTTP 통신을 담당해요. `axios`의 실행 코드 import는 앱의 `shared/api`에서만 사용하며 요청 함수는 공통 클라이언트에 연결해요. 타입 전용 import는 필요한 곳에 둘 수 있어요. 도메인 데이터 가공과 사용자의 작업 흐름은 해당 기능에 둬요. 서버 데이터는 TanStack Query의 캐시를 기준으로 사용해요.
+- 공통 Axios 클라이언트는 HTTP 통신을 담당해요. `axios`의 실행 코드 import·re-export·동적 로드는 앱의 `shared/api`에서만 사용하고 요청 함수는 공통 클라이언트에 연결해요. 타입 전용 import는 필요한 곳에 둘 수 있어요. 도메인 데이터 가공과 사용자의 작업 흐름은 해당 기능에 둬요. 서버 데이터는 TanStack Query의 캐시를 기준으로 사용해요.
 - 외부 입력과 API 응답은 Zod로 검증하고 가능한 타입은 `z.infer`로 추론해요. 실제 스키마는 합의된 서버 계약에 맞춰 작성해요.
-- 공개 함수의 입력값, 반환값, 실패 조건과 부수 효과를 명확히 정의해요. 조회처럼 반복 호출되는 함수에 새로운 네트워크 요청이나 상태 변경을 추가할 때는 호출자에게 미치는 영향을 확인해요.
+- 공개 함수의 입력값, 반환값, 실패 조건과 부수 효과를 [동작의 예측 가능성 기준](code-quality.md#2-동작을-예측할-수-있게-해요)에 맞춰 정의해요.
 - 복잡한 UI 상태와 상호작용은 실제로 책임을 분리할 수 있을 때 전용 Hook으로 옮겨요. 공통 코드의 경계는 [저장소 구조](architecture.md)를 따라요.
 
 ## 환경과 검증 기준을 맞춰요
 
 API 주소 같은 환경에 따라 달라지는 값은 대상 앱의 환경 변수로 관리해요. 개발자가 복사할 수 있는 `.env.example`에는 이름과 공개 예시 값만 적어요. 클라이언트에서 사용되는 설정은 공개 가능한 값으로 구성해요.
 
-각 앱은 `dev`, `format:check`, `lint`, `typecheck`, `build`, `check` 스크립트를 제공해요. 변경 범위에 맞는 검증을 실행하고, 공통 규칙이나 의존성이 달라지면 양쪽 앱을 확인해요.
+실행과 검증 명령은 [웹 검증](../web/guidelines.md#검증), [앱 검증](../mobile/guidelines.md#검증)을 따라요. 변경 범위와 PR 검사는 [브랜치 지침](branch.md#검증하고-리뷰해요)에서 확인해요.
 
 ## 문서를 작성해요
 

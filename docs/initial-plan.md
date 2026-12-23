@@ -9,6 +9,7 @@ unipie/
 ├── AGENTS.md
 ├── .node-version
 ├── eslint.shared.mjs
+├── eslint-rules/
 ├── .github/
 │   ├── pull_request_template.md
 │   └── workflows/
@@ -18,6 +19,10 @@ unipie/
 │   ├── engineering/
 │   │   ├── architecture.md
 │   │   ├── conventions.md
+│   │   ├── code-quality.md
+│   │   ├── bundling.md
+│   │   ├── accessibility.md
+│   │   ├── debugging.md
 │   │   ├── branch.md
 │   │   └── writing.md
 │   ├── web/
@@ -36,7 +41,8 @@ unipie/
 1. 문서 구조와 공통 작업 기준을 잡아요. [저장소 구조](engineering/architecture.md), [브랜치 전략](engineering/branch.md), [공통 컨벤션](engineering/conventions.md)을 기준으로 초기화 작업을 준비해요.
 2. [웹](web/guidelines.md)은 pnpm, [앱](mobile/guidelines.md)은 Yarn Classic을 사용해 각자 초기화해요. 앱마다 의존성·lockfile·실행·검증 명령을 관리해요. 공유 코드가 생기면 두 앱의 사용 사례를 확인하고 공통 패키지를 추가해요.
 3. 각 앱에서 공통 타입·포맷·린트 설정과 타입 안전 라우팅을 연결하고, 최소 확인 화면을 개발해요. 구체적인 개발 명령은 대상 플랫폼 지침에 있어요.
-4. 의존성 고정 설치와 기본 검사, 웹 프로덕션 빌드, 앱 iOS·Android 번들 및 실행 환경을 확인해요.
+4. 의존성 고정 설치와 기본 검사, 웹의 SSR 클라이언트·서버 빌드와 실행, 앱 iOS·Android 번들 및 실행 환경을 확인해요.
+5. 초기 세팅을 `main`에 반영한 뒤 [브랜치 통합 전략](engineering/branch.md#통합과-병합-전략)에 따라 `develop`을 만들고 팀 개발을 시작해요.
 
 ## 개발 시작
 
@@ -63,7 +69,7 @@ Volta를 사용하며 시스템에 여러 Node.js와 Yarn 버전이 설치되어
 
 | 플랫폼 | 대상 폴더 | 설치 | 실행 | 검증 |
 | --- | --- | --- | --- | --- |
-| 웹 | `apps/web` | `pnpm install --frozen-lockfile` | `pnpm dev` | `pnpm check` |
+| 웹 | `apps/web` | `pnpm install --frozen-lockfile` | `pnpm dev` (SSR) | `pnpm check` |
 | 앱 | `apps/mobile` | `yarn install --frozen-lockfile` | `yarn dev` | `yarn run check` |
 
 최소 확인 화면의 `실행 확인` 버튼은 라우팅과 입력값 검증, UI 연결을 확인하는 용도예요. 화면에서 백엔드 API를 호출할 때는 확정된 계약과 환경 변수를 사용해요.
@@ -74,7 +80,8 @@ Volta를 사용하며 시스템에 여러 Node.js와 Yarn 버전이 설치되어
 
 | 범위 | 문서 |
 | --- | --- |
-| 공통 개발 | [저장소 구조](engineering/architecture.md), [공통 컨벤션](engineering/conventions.md), [브랜치와 PR](engineering/branch.md), [문서 작성 규칙](engineering/writing.md) |
+| 공통 개발 | [저장소 구조](engineering/architecture.md), [공통 컨벤션](engineering/conventions.md), [코드 품질](engineering/code-quality.md), [브랜치와 PR](engineering/branch.md), [문서 작성 규칙](engineering/writing.md) |
+| 빌드·품질 검증 | [번들링](engineering/bundling.md), [접근성](engineering/accessibility.md), [디버깅](engineering/debugging.md) |
 | 플랫폼 | [웹](web/guidelines.md), [앱](mobile/guidelines.md) |
 
-웹은 TanStack Router, 모바일은 Expo Router의 Typed Routes로 파일 기반 라우팅을 구성해요. 도구와 의존성 버전은 각 앱의 manifest와 lockfile을 기준으로 관리해요. PR 자동 검증과 리뷰 기준은 [브랜치와 PR 지침](engineering/branch.md)을 따라요. 배포 환경과 제품 기능 명세는 후속 단계에서 확정해요.
+개별 앱의 라우팅, 빌드, SSR 구조와 검증 절차는 플랫폼별 지침을 따라요. PR 자동 검증과 리뷰 기준은 [브랜치와 PR 지침](engineering/branch.md)을 따라요. 배포 환경과 제품 기능 명세는 후속 단계에서 확정해요.

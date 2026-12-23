@@ -15,20 +15,20 @@
 | 서버 상태 | TanStack Query |
 | 데이터 검증 | Zod |
 
-의존성 설치는 `apps/mobile`에서 `packageManager`에 고정된 Yarn Classic 1.22.22를 사용해요. `yarn.lock`을 함께 관리하고 고정 설치는 `yarn install --frozen-lockfile`로 확인해요. `EXPO_PUBLIC_API_BASE_URL`은 서버 주소가 확정되면 대상 환경의 설정에 입력해요. 상태와 데이터 검증의 공통 기준은 [공통 컨벤션](../engineering/conventions.md)을 따라요.
+의존성 설치는 `apps/mobile`에서 `packageManager`에 고정된 Yarn Classic을 사용해요. 고정 설치와 도구 버전 확인 방법은 [개발 시작](../initial-plan.md#개발-시작)을 따라요. `EXPO_PUBLIC_API_BASE_URL`은 서버 주소가 확정되면 대상 환경의 설정에 입력해요. 상태와 데이터 검증의 공통 기준은 [공통 컨벤션](../engineering/conventions.md)을 따라요.
 
 ## 구현 기준
 
+- 앱 코드를 작성하거나 리뷰할 때 [공통 코드 품질 지침](../engineering/code-quality.md)과 Expo Router의 타입 안전 이동 계약을 함께 적용해요.
 - `src/app`에서 파일 기반 라우트를 정의하고 `src/screens`의 화면 컴포넌트를 연결해요. Expo Router의 Typed Routes를 활성화하고 자동 생성된 경로 타입을 사용해 화면 이동을 확인해요.
 - 동적 경로와 딥링크에서 전달되는 실제 파라미터는 `src/navigation`에 둔 Zod 스키마로 검증해요. 이 폴더에는 다른 화면과 기능에서 공유하는 href 생성 함수도 함께 둬요. 화면 컴포넌트는 검증한 값을 사용해 Section을 조립해요.
 - 경로 또는 검색 파라미터가 있는 화면으로 이동할 때는 스키마에서 `z.input`으로 추론한 타입을 받는 href 생성 함수를 사용해요. 반환값은 Expo Router의 `Href` 타입으로 검사해요. `setParams`에는 스키마에서 추론한 타입으로 확인한 값을 전달해요.
 - [라우팅 AST 규칙](../../apps/mobile/eslint-rules/require-typed-route-params.mjs)은 Expo Router의 직접 이동 호출과 `Link`에 전달된 인라인 `params` 객체, 내부 경로의 인라인 검색 문자열을 검사해요. `setParams`의 인라인 객체는 스키마에서 추론한 타입으로 `satisfies`를 적용할 수 있어요. import 별칭과 `useRouter()`의 반환값, 구조 분해한 메서드 등 정적으로 식별 가능한 인라인 표현식을 검사해요. 별도 변수나 래퍼 함수에도 스키마에서 추론한 타입을 사용해요.
-- Expo의 공개 환경 변수는 `process.env.EXPO_PUBLIC_API_BASE_URL`처럼 직접 참조해요. 환경 변수 객체의 별칭·구조 분해와 계산된 접근을 ESLint로 검사해요.
+- Expo의 공개 환경 변수는 `process.env.EXPO_PUBLIC_API_BASE_URL`처럼 직접 참조해요. ESLint는 환경 변수 객체를 별도로 저장하거나 전달하는 표현, `process.env`와 `process`에서 `env`를 구조 분해하는 표현, 계산된 접근을 검사해요.
 - 앱은 현재 Expo 기본 컴파일 설정과 React Hooks의 공통 정확성 규칙을 사용해요. React Compiler를 도입할 때 컴파일러 설정과 메모이제이션 보존 관련 린트 진단도 함께 검토해요.
 - 화면 이동과 시스템 뒤로 가기는 앱의 내비게이션에서 처리해요. 버튼과 입력은 플랫폼의 터치·키보드 인터랙션에 맞춰 구현해요.
 - 화면에 필요한 배치와 스타일은 React Native에 맞게 작성해요. ELI Design의 네이티브 지원이 공개되기 전에는 초기 확인 화면에 React Native 기본 컴포넌트를 사용해요.
-- 주요 행동은 상태 바, 홈 인디케이터, 시스템 탐색 영역, 키보드에 가려지지 않도록 배치해요. 변경된 화면에서 터치 영역과 스크린 리더 이름을 확인해요.
-- 검증 결과에 iOS·Android, 시뮬레이터·에뮬레이터·실기기 중 실제로 확인한 범위를 적어요.
+- UI를 구현할 때 [접근성 지침](../engineering/accessibility.md#모바일에서는-네이티브-접근성을-활용해요)의 앱 기준을 적용해요.
 
 ## ELI Design 네이티브 적용
 
@@ -49,6 +49,8 @@ npx --yes "eli-design@$CLI_VERSION" status --platform native
 
 ## 검증
 
+`expo-router/entry`를 진입점으로 사용해요. `yarn build`는 Metro로 iOS와 Android의 번들 및 에셋을 각각 `dist/ios/`, `dist/android/`에 생성해요. 모듈과 에셋 처리, 번들 최적화 기준은 [번들링 지침](../engineering/bundling.md#모바일은-플랫폼별-번들을-확인해요)을 따라요.
+
 `apps/mobile`에서 다음 명령을 실행해요.
 
 | 명령 | 역할 |
@@ -64,4 +66,6 @@ npx --yes "eli-design@$CLI_VERSION" status --platform native
 
 실제 화면을 확인하려면 프로젝트의 Expo SDK 버전과 호환되는 Expo Go를 준비해요. `yarn dev`를 실행한 뒤 실기기에서 QR 코드를 읽거나 Xcode iOS 시뮬레이터(macOS), Android Studio 에뮬레이터로 실행해요. [Expo 개발 환경 설정](https://docs.expo.dev/get-started/set-up-your-environment/)
 
-개발 서버를 실행할 때 Typed Routes가 실제 라우트에 대응하는지 확인해요. 변경에 영향을 받는 iOS와 Android 환경에서 번들과 화면 조작을 검증해요. 네이티브 기기의 설치·실행 확인 범위는 번들 생성 결과와 구분해 기록해요.
+개발 서버를 실행할 때 Typed Routes가 실제 라우트에 대응하는지 확인해요. 변경에 영향을 받는 iOS와 Android 환경에서 화면 조작과 [접근성](../engineering/accessibility.md#자동-검사와-실제-조작을-함께-확인해요)을 검증해요. 시뮬레이터·에뮬레이터·실기기 등 실제 설치·실행 확인 범위는 번들 생성 결과와 구분해 기록해요.
+
+화면 오류, Metro 번들 오류, OS별 크래시를 확인할 때는 [앱 디버깅 지침](../engineering/debugging.md#모바일에서-확인해요)을 따라요.

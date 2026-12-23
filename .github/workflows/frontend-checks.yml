@@ -2,7 +2,7 @@ name: Frontend checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
 
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files"
           web=false
@@ -34,6 +36,10 @@ jobs:
               *) web=true; mobile=true ;;
             esac
           done < "$RUNNER_TEMP/changed-files"
+          if [[ "$BASE_REF" == main && "$HEAD_REF" == develop ]]; then
+            web=true
+            mobile=true
+          fi
           echo "web=$web" >> "$GITHUB_OUTPUT"
           echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
 

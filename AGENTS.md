@@ -4,7 +4,7 @@ Unipie는 대학생이 팀 프로젝트를 진행할 때 소통, 진행 상황 �
 
 확정된 핵심 기능은 채팅, 팀원별 진행 현황, 알림, 드라이브예요. 세부 기능 명세, 화면 흐름, 서비스 정책, API 계약은 기획이 확정된 뒤 반영해요.
 
-이 저장소는 프론트엔드 전용 모노레포예요. 웹과 모바일 앱을 동시에 개발하며, 상세 개발 지침은 `docs/`에서 관리해요.
+이 저장소는 프론트엔드 전용 모노레포예요. 웹은 Vite SSR, 모바일 앱은 Expo를 기반으로 동시에 개발하며, 상세 개발 지침은 `docs/`에서 관리해요.
 
 ## 먼저 지켜요
 
@@ -23,6 +23,10 @@ Unipie는 대학생이 팀 프로젝트를 진행할 때 소통, 진행 상황 �
 | --- | --- |
 | 초기 계획과 진행 순서 | [초기 계획](docs/initial-plan.md) |
 | 구조·설정·공유 코드 변경 | [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
+| 코드 작성·리팩터링·리뷰 | [코드 품질](docs/engineering/code-quality.md), [공통 컨벤션](docs/engineering/conventions.md) |
+| 빌드·번들링·의존성 변경 | [번들링](docs/engineering/bundling.md), [저장소 구조](docs/engineering/architecture.md) |
+| UI 구현·접근성 검증 | [접근성](docs/engineering/accessibility.md), [웹](docs/web/guidelines.md)·[앱](docs/mobile/guidelines.md) 중 대상 플랫폼 지침 |
+| 오류 재현·디버깅·성능 문제 | [디버깅](docs/engineering/debugging.md), [웹](docs/web/guidelines.md)·[앱](docs/mobile/guidelines.md) 중 대상 플랫폼 지침 |
 | 웹 코드·라우팅·설정·검증 | [웹 지침](docs/web/guidelines.md), [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
 | 앱 코드·내비게이션·설정·검증 | [앱 지침](docs/mobile/guidelines.md), [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
 | 한국어 지침·기술 문서 작성 | [문서 작성 규칙](docs/engineering/writing.md) |
