@@ -26,14 +26,27 @@ const canSubmit = hasContent && !isSubmitting;
 
 - 단순한 정책이나 작은 계산은 사용처에서 읽기 쉬운 분기 또는 타입 안전한 매핑으로 표현해요. 호출 경로를 따라 여러 파일과 함수를 오가야 하는 경우에 분리한 책임이 실제로 가치가 있는지 확인해요. [읽는 시점 이동 사례](https://frontend-fundamentals.com/code-quality/code/examples/user-policy.html)
 - 같은 조건식의 조건이나 분기 안에서 삼항이 중첩되면 `if`, `switch`, 조기 반환으로 풀어서 우선순위를 보여줘요. 단일 삼항식이나 별도 함수 안의 독립적인 삼항식은 간결한 선택 표현에 사용해요. [삼항식 사례](https://frontend-fundamentals.com/code-quality/code/examples/ternary-operator.html)
+- 조건에 따라 렌더링할 때는 단순 표시 여부에는 `&&`, 두 결과 중 선택할 때는 삼항식, 여러 상태를 분리할 때는 `if`·`switch`와 조기 반환을 사용해요. 분기문은 [공통 중괄호 컨벤션](conventions.md#코드와-도구를-관리해요)을 따라요.
+- JSX의 `&&` 조건은 의미가 분명한 boolean 표현식을 사용해요. 숫자와 bigint를 그대로 조건에 두면 0, NaN 또는 0n 같은 값이 자식으로 전달될 수 있어요. 숫자의 존재 여부와 양수 여부를 구분해 `count > 0` 또는 `count != null`처럼 실제 의도에 맞게 비교해요.
+- 값의 검증과 조건부 렌더링은 같은 표현식에서 관리해 TypeScript의 타입 좁히기와 JavaScript의 단락 평가를 활용해요. 일반적인 조건부 렌더링은 JavaScript 조건식으로 작성해요. 별도의 컴포넌트는 권한이나 상태 등 반복되는 의미 있는 책임과 props 계약이 있을 때 도입해요. 범용 `If`·`Show` 컴포넌트는 JSX children 표현식이 전달 전에 평가되는 특성과 타입 좁히기의 영향을 고려해 사용 여부를 결정해요. [조건부 렌더링 토론](https://github.com/toss/frontend-fundamentals/discussions/4), [React 조건부 렌더링](https://react.dev/learn/conditional-rendering)
 - 범위를 확인할 때는 `min <= value && value <= max`처럼 대상이 경계 사이에 있도록 작성해요. 동등성이나 서로 관련 없는 비교는 의도에 맞는 자연스러운 순서를 사용해요. [범위 비교 사례](https://frontend-fundamentals.com/code-quality/code/examples/comparison-order.html)
 
 ```ts
 function getStatusLabel(isPending: boolean, hasError: boolean) {
-  if (isPending) return '처리 중';
-  if (hasError) return '실패';
+  if (isPending) {
+    return '처리 중';
+  }
+  if (hasError) {
+    return '실패';
+  }
   return '완료';
 }
+```
+
+```tsx
+{items.length > 0 && <ItemList items={items} />}
+{selectedItem != null && <ItemDetail item={selectedItem} />}
+{isPending ? <Loading /> : <ItemList items={items} />}
 ```
 
 ## 2. 동작을 예측할 수 있게 해요

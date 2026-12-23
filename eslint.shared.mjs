@@ -1,9 +1,18 @@
 import { resolve } from 'node:path';
-import { noNestedTernary, noRestrictedRuntimeImports } from './eslint-rules/source-rules.mjs';
+import {
+  noNestedTernary,
+  noNumericJsxGuard,
+  noRestrictedRuntimeImports,
+} from './eslint-rules/source-rules.mjs';
 
 const root = import.meta.dirname;
 const ownApp = '{{ from.element.captured.app }}';
 const ownFileApp = '{{ from.file.captured.app }}';
+
+const enumRestriction = {
+  selector: 'TSEnumDeclaration[declare!=true]',
+  message: '직접 선언하는 enum과 const enum은 리터럴 유니온 또는 as const 상수로 표현해요.',
+};
 
 const mobileEnvRules = [
   {
@@ -22,9 +31,17 @@ const mobileEnvRules = [
   },
 ];
 
-export function createSharedConfig({ platform, js, tseslint, reactHooks, boundaries, globals }) {
+export function createSharedConfig({
+  platform,
+  js,
+  tseslint,
+  reactHooks,
+  boundaries,
+  globals,
+  prettier,
+}) {
   const web = platform === 'web';
-  const platformSyntaxRules = web ? [] : mobileEnvRules;
+  const sourceSyntaxRules = [enumRestriction, ...(web ? [] : mobileEnvRules)];
   const applicationFiles = web ? ['src/**/*.{ts,tsx}', 'ssr/**/*.{ts,tsx}'] : ['src/**/*.{ts,tsx}'];
 
   return [
@@ -37,6 +54,7 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
         'unipie-shared': {
           rules: {
             'no-nested-ternary': noNestedTernary,
+            'no-numeric-jsx-guard': noNumericJsxGuard,
             'no-restricted-runtime-imports': noRestrictedRuntimeImports,
           },
         },
@@ -146,6 +164,7 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
       },
       rules: {
         'unipie-shared/no-nested-ternary': 'error',
+        'unipie-shared/no-numeric-jsx-guard': 'error',
         'unipie-shared/no-restricted-runtime-imports': ['error', { axios: true }],
         '@typescript-eslint/no-explicit-any': 'error',
         '@typescript-eslint/no-unsafe-assignment': 'error',
@@ -349,21 +368,17 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
         ],
       },
     },
-    ...(!web
-      ? [
-          {
-            files: ['src/**/*.{ts,tsx}'],
-            rules: { 'no-restricted-syntax': ['error', ...mobileEnvRules] },
-          },
-        ]
-      : []),
+    {
+      files: applicationFiles,
+      rules: { 'no-restricted-syntax': ['error', ...sourceSyntaxRules] },
+    },
     {
       files: applicationFiles,
       ignores: ['src/app/**', 'src/routes/**'],
       rules: {
         'no-restricted-syntax': [
           'error',
-          ...platformSyntaxRules,
+          ...sourceSyntaxRules,
           {
             selector:
               'ExportDefaultDeclaration, ExportSpecifier[exported.name="default"], ExportSpecifier[exported.value="default"]',
@@ -377,5 +392,11 @@ export function createSharedConfig({ platform, js, tseslint, reactHooks, boundar
       rules: { 'unipie-shared/no-restricted-runtime-imports': 'off' },
     },
     { files: ['*.{ts,mjs}'], languageOptions: { globals: globals.node } },
+    prettier,
+    {
+      // Prettier와 충돌하지 않는 중괄호 규칙은 포맷 설정 뒤에 명시적으로 적용해요.
+      files: applicationFiles,
+      rules: { curly: ['error', 'all'] },
+    },
   ];
 }

@@ -60,12 +60,16 @@ export async function renderPage<TRouter extends AnyRouter>(
         signal: request.signal,
         onError(error) {
           renderFailed = true;
-          if (!request.signal.aborted) logSsrError('render', error);
+          if (!request.signal.aborted) {
+            logSsrError('render', error);
+          }
         },
       });
       await stream.allReady;
       const markup = await new Response(stream).text();
-      if (renderFailed) return createErrorResponse();
+      if (renderFailed) {
+        return createErrorResponse();
+      }
 
       const response = await renderSsrHtmlResponse({
         router,
@@ -84,7 +88,9 @@ export async function renderPage<TRouter extends AnyRouter>(
       return response.status >= 500 ? createErrorResponse() : response;
     });
   } catch (error) {
-    if (request.signal.aborted) throw error;
+    if (request.signal.aborted) {
+      throw error;
+    }
     logSsrError('request', error);
     return createErrorResponse();
   }

@@ -11,7 +11,7 @@ import noManualMemoization from './eslint-rules/no-manual-memoization.mjs';
 
 export default defineConfig(
   { ignores: ['dist', 'src/application/routeTree.gen.ts', 'src/shared/ui/eli/**'] },
-  createSharedConfig({ platform: 'web', js, tseslint, reactHooks, boundaries, globals }),
+  createSharedConfig({ platform: 'web', js, tseslint, reactHooks, boundaries, globals, prettier }),
   {
     files: ['ssr/server/**/*.ts'],
     languageOptions: { globals: globals.node },
@@ -68,5 +68,4 @@ export default defineConfig(
     files: ['src/routes/**/*.{ts,tsx}'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
-  prettier,
 );

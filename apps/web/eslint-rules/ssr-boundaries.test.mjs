@@ -36,7 +36,9 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
     'src/application/ExtraProvider.tsx':
       'import { AppProviders } from "./AppProviders"; export function ExtraProvider() { return <AppProviders />; }',
     'src/application/router.tsx': 'export function createAppRouter() {}',
-    'src/pages/home/HomePage.tsx': 'export function HomePage() { return null; }',
+    'src/pages/home/HomePage.tsx':
+      'export function HomePage({ count, ready }: { count: number; ready: boolean }) { if (!ready) { return null; } return <>{count > 0 && <span />}</>; }',
+    'src/routes/index.tsx': 'export const Route = { order: "asc" } as const;',
     'ssr/formatHtml.ts': 'export function formatHtml(html: string) { return html.trim(); }',
     'ssr/entry-client.tsx': 'import { formatHtml } from "./formatHtml"; void formatHtml;',
     'ssr/entry-server.tsx': 'export function render() {}',
@@ -112,6 +114,28 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
       source:
         'export function status(a: boolean, b: boolean, c: boolean) { return (a ? b : c) ? 1 : 2; }',
       rules: ['unipie-shared/no-nested-ternary'],
+    },
+    {
+      file: 'src/pages/home/HomePage.tsx',
+      source:
+        'export function HomePage({ count }: { count: number }) { return <>{count && <span />}</>; }',
+      rules: ['unipie-shared/no-numeric-jsx-guard'],
+    },
+    {
+      file: 'src/pages/home/HomePage.tsx',
+      source:
+        'export function HomePage(ready: boolean) { if (!ready) return null; return <span />; }',
+      rules: ['curly'],
+    },
+    {
+      file: 'src/routes/index.tsx',
+      source: 'export enum Mode { First, Second }',
+      rules: ['no-restricted-syntax'],
+    },
+    {
+      file: 'src/pages/home/HomePage.tsx',
+      source: 'export const enum Mode { First, Second }',
+      rules: ['no-restricted-syntax'],
     },
     {
       file: 'ssr/entry-client.tsx',
