@@ -9,50 +9,115 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './../routes/__root'
-import { Route as IndexRouteImport } from './../routes/index'
+import { Route as CommonRouteImport } from './../routes/_common'
+import { Route as CommonIndexRouteImport } from './../routes/_common/index'
+import { Route as CommonExampleIndexRouteImport } from './../routes/_common/example/index'
+import { Route as CommonExampleDetailRouteImport } from './../routes/_common/example/detail'
 
-const IndexRoute = IndexRouteImport.update({
+const CommonRoute = CommonRouteImport.update({
+  id: '/_common',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommonIndexRoute = CommonIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => CommonRoute,
+} as any)
+const CommonExampleIndexRoute = CommonExampleIndexRouteImport.update({
+  id: '/example/',
+  path: '/example/',
+  getParentRoute: () => CommonRoute,
+} as any)
+const CommonExampleDetailRoute = CommonExampleDetailRouteImport.update({
+  id: '/example/detail',
+  path: '/example/detail',
+  getParentRoute: () => CommonRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof CommonIndexRoute
+  '/example/detail': typeof CommonExampleDetailRoute
+  '/example/': typeof CommonExampleIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof CommonIndexRoute
+  '/example/detail': typeof CommonExampleDetailRoute
+  '/example': typeof CommonExampleIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_common': typeof CommonRouteWithChildren
+  '/_common/': typeof CommonIndexRoute
+  '/_common/example/detail': typeof CommonExampleDetailRoute
+  '/_common/example/': typeof CommonExampleIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/example/detail' | '/example/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/example/detail' | '/example'
+  id:
+    | '__root__'
+    | '/_common'
+    | '/_common/'
+    | '/_common/example/detail'
+    | '/_common/example/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  CommonRoute: typeof CommonRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_common': {
+      id: '/_common'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof CommonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_common/': {
+      id: '/_common/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof CommonIndexRouteImport
+      parentRoute: typeof CommonRoute
+    }
+    '/_common/example/': {
+      id: '/_common/example/'
+      path: '/example'
+      fullPath: '/example/'
+      preLoaderRoute: typeof CommonExampleIndexRouteImport
+      parentRoute: typeof CommonRoute
+    }
+    '/_common/example/detail': {
+      id: '/_common/example/detail'
+      path: '/example/detail'
+      fullPath: '/example/detail'
+      preLoaderRoute: typeof CommonExampleDetailRouteImport
+      parentRoute: typeof CommonRoute
     }
   }
 }
 
+interface CommonRouteChildren {
+  CommonIndexRoute: typeof CommonIndexRoute
+  CommonExampleDetailRoute: typeof CommonExampleDetailRoute
+  CommonExampleIndexRoute: typeof CommonExampleIndexRoute
+}
+
+const CommonRouteChildren: CommonRouteChildren = {
+  CommonIndexRoute: CommonIndexRoute,
+  CommonExampleDetailRoute: CommonExampleDetailRoute,
+  CommonExampleIndexRoute: CommonExampleIndexRoute,
+}
+
+const CommonRouteWithChildren =
+  CommonRoute._addFileChildren(CommonRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  CommonRoute: CommonRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

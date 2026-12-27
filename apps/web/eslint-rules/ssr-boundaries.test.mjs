@@ -38,7 +38,9 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
     'src/application/router.tsx': 'export function createAppRouter() {}',
     'src/pages/home/HomePage.tsx':
       'export function HomePage({ count, ready }: { count: number; ready: boolean }) { if (!ready) { return null; } return <>{count > 0 && <span />}</>; }',
-    'src/routes/index.tsx': 'export const Route = { order: "asc" } as const;',
+    'src/layouts/CommonLayout.tsx': 'export function CommonLayout() { return <main />; }',
+    'src/routes/index.tsx':
+      'import { CommonLayout } from "@/layouts/CommonLayout"; export const Route = { component: CommonLayout };',
     'ssr/formatHtml.ts': 'export function formatHtml(html: string) { return html.trim(); }',
     'ssr/entry-client.tsx': 'import { formatHtml } from "./formatHtml"; void formatHtml;',
     'ssr/entry-server.tsx': 'export function render() {}',
@@ -62,6 +64,11 @@ test('SSR 폴더를 확장해도 공통 규칙과 실행 환경 경계를 유지
   );
 
   const invalid = [
+    {
+      file: 'src/layouts/CommonLayout.tsx',
+      source: 'import { HomePage } from "@/pages/home/HomePage"; void HomePage;',
+      rules: ['boundaries/dependencies'],
+    },
     {
       file: 'ssr/server/index.ts',
       source: 'export default function start() {} Promise.reject(new Error("error"));',
