@@ -34,6 +34,32 @@ test('초기 HTML에 화면, 스타일과 하이드레이션 데이터가 포함
   assert.doesNotMatch(html, /<!--ssr-outlet-->|<!--emotion-styles-->/);
 });
 
+test('공통 레이아웃이 직접 접근한 페이지와 현재 메뉴를 초기 HTML에 표시해요', async () => {
+  const routes = [
+    ['/', 'Unipie'],
+    ['/example', '예시 페이지'],
+    ['/example/detail', '예시 상세 페이지'],
+  ];
+
+  for (const [path, title] of routes) {
+    const { status, html } = await renderUrl(path === '/' ? '/?confirmed=true' : path);
+    assert.equal(status, 200);
+    const nav = html.match(/<nav aria-label="주요 메뉴">([\s\S]*?)<\/nav>/)?.[1];
+    assert.ok(nav);
+    const links = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((match) => match[1]);
+    const exampleLinks = routes.map(([href]) => href);
+    assert.deepEqual(
+      links.filter((href) => exampleLinks.includes(href)),
+      exampleLinks,
+    );
+    const current = nav.match(/<a [^>]*aria-current="page"[^>]*>/g);
+    assert.equal(current?.length, 1);
+    assert.ok(current[0].includes(`href="${path}"`));
+    assert.equal(html.match(/<main\b/g)?.length, 1);
+    assert.ok(html.includes(`<h1>${title}</h1>`));
+  }
+});
+
 test('동시에 렌더링한 요청마다 검색 파라미터의 결과가 분리돼요', async () => {
   const [confirmed, initial, invalid] = await Promise.all([
     renderUrl('/?confirmed=true'),

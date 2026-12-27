@@ -111,6 +111,11 @@ export function createSharedConfig({
         'boundaries/files-single-match': true,
         'boundaries/files': [
           {
+            category: 'layout-file',
+            pattern: 'apps/*/src/layouts/*.tsx',
+            capture: ['app', 'name'],
+          },
+          {
             category: 'entry-client',
             pattern: 'apps/*/ssr/entry-client.tsx',
             capture: ['app'],
@@ -309,6 +314,24 @@ export function createSharedConfig({
                     element: {
                       type: ['feature', 'layout', 'navigation', 'shared'],
                       captured: { app: ownApp },
+                    },
+                  },
+                },
+              },
+              {
+                // layouts 바로 아래의 단일 파일에도 레이아웃 폴더와 같은 의존 방향을 적용해요.
+                from: { element: { type: ['route', 'screen'] } },
+                allow: {
+                  to: { file: { categories: 'layout-file', captured: { app: ownApp } } },
+                },
+              },
+              {
+                from: { file: { categories: 'layout-file' } },
+                allow: {
+                  to: {
+                    element: {
+                      type: ['feature', 'navigation', 'shared'],
+                      captured: { app: ownFileApp },
                     },
                   },
                 },

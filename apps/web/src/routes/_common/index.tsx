@@ -5,7 +5,8 @@ import { HomePage } from '@/pages/home/HomePage';
 // 잘못된 URL 검색 파라미터가 들어와도 초기 화면을 표시할 수 있게 해요.
 const searchSchema = z.object({ confirmed: z.boolean().optional() }).catch({});
 
-export const Route = createFileRoute('/')({
+export const Route = createFileRoute('/_common/')({
+  staticData: { commonMenu: { label: '홈', order: 1 } },
   validateSearch: searchSchema,
   component: HomeRoute,
 });

@@ -26,7 +26,12 @@ unipie/
 │   │   ├── branch.md
 │   │   └── writing.md
 │   ├── web/
-│   │   └── guidelines.md
+│   │   ├── guidelines.md
+│   │   ├── architecture.md
+│   │   ├── routing.md
+│   │   ├── ui.md
+│   │   ├── ssr.md
+│   │   └── verification.md
 │   └── mobile/
 │       └── guidelines.md
 └── apps/

@@ -25,9 +25,12 @@ Unipie는 대학생이 팀 프로젝트를 진행할 때 소통, 진행 상황 �
 | 구조·설정·공유 코드 변경 | [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
 | 코드 작성·리팩터링·리뷰 | [코드 품질](docs/engineering/code-quality.md), [공통 컨벤션](docs/engineering/conventions.md) |
 | 빌드·번들링·의존성 변경 | [번들링](docs/engineering/bundling.md), [저장소 구조](docs/engineering/architecture.md) |
-| UI 구현·접근성 검증 | [접근성](docs/engineering/accessibility.md), [웹](docs/web/guidelines.md)·[앱](docs/mobile/guidelines.md) 중 대상 플랫폼 지침 |
-| 오류 재현·디버깅·성능 문제 | [디버깅](docs/engineering/debugging.md), [웹](docs/web/guidelines.md)·[앱](docs/mobile/guidelines.md) 중 대상 플랫폼 지침 |
-| 웹 코드·라우팅·설정·검증 | [웹 지침](docs/web/guidelines.md), [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
+| UI 구현·접근성 검증 | [접근성](docs/engineering/accessibility.md), [웹 UI](docs/web/ui.md)·[앱](docs/mobile/guidelines.md) 중 대상 플랫폼 지침 |
+| 오류 재현·디버깅·성능 문제 | [디버깅](docs/engineering/debugging.md), [웹 검증](docs/web/verification.md)·[앱](docs/mobile/guidelines.md) 중 대상 플랫폼 지침 |
+| 웹 개발 환경·폴더 구조 | [웹 지침](docs/web/guidelines.md), [웹 구조](docs/web/architecture.md), [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
+| 웹 페이지 추가·레이아웃·라우팅 | [웹 라우팅](docs/web/routing.md), [웹 UI](docs/web/ui.md), [웹 검증](docs/web/verification.md) |
+| 웹 SSR·하이드레이션·빌드 설정 | [웹 SSR](docs/web/ssr.md), [웹 구조](docs/web/architecture.md), [번들링](docs/engineering/bundling.md), [웹 검증](docs/web/verification.md) |
+| 웹 실행·검증 | [웹 검증](docs/web/verification.md) |
 | 앱 코드·내비게이션·설정·검증 | [앱 지침](docs/mobile/guidelines.md), [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
 | 한국어 지침·기술 문서 작성 | [문서 작성 규칙](docs/engineering/writing.md) |
 | 브랜치·커밋·PR | [브랜치와 PR 전략](docs/engineering/branch.md) |

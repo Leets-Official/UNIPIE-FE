@@ -24,7 +24,7 @@ Unipie 웹·앱의 공통 코드 기준이에요. 코드의 변경 용이성은 
 - 두 앱은 ESLint 10과 루트 `eslint.shared.mjs`의 공통 규칙을 사용하고 각 앱에서 필요한 플랫폼 규칙을 더해요. Prettier는 들여쓰기 2칸, 작은따옴표, 세미콜론, LF 개행을 루트 설정으로 통일해요. 린트 경고도 검사 실패로 처리해요.
 - `if`·`else`와 반복문의 본문에는 중괄호를 사용해요. 한 줄의 `return`이나 `throw`도 같은 규칙을 적용해요. `curly: ['error', 'all']`로 자체 TS·TSX 소스를 검사해요. 조건문을 확장할 때 기존 제어 흐름을 쉽게 확인하고 여러 줄을 추가할 때 변경 범위를 줄일 수 있어요. [중괄호 토론](https://github.com/toss/frontend-fundamentals/discussions/41), [ESLint curly](https://eslint.org/docs/latest/rules/curly)
 - VS Code에서 저장소 루트를 열면 [워크스페이스 설정](../../.vscode/settings.json)의 `eslint.workingDirectories`에 따라 앱별 ESLint 설정을 사용해요. 공통 ESLint 설정을 변경한 뒤 이전 진단이 남아 있으면 명령 팔레트에서 `ESLint: Restart ESLint Server`를 실행해요.
-- 웹의 SSR 실행 코드도 공통 소스 규칙을 따르고 Node.js와 Vite의 실행 환경별 검사는 [웹 지침](../web/guidelines.md#서버-렌더링ssr)을 확인해요.
+- 웹의 SSR 실행 코드도 공통 소스 규칙을 따르고 Node.js와 Vite의 실행 환경별 검사는 [웹 SSR 지침](../web/ssr.md)을 확인해요.
 - React Hooks의 호출 순서, 의존성, 불변성, 렌더링 중 상태 변경 등 코드의 정확성과 관련된 규칙을 적용해요. 컴파일러 최적화 호환성에 해당하는 `incompatible-library`와 `unsupported-syntax` 진단은 필수 검사에서 제외하고 실제로 문제가 있는 컴포넌트에서 확인해요.
 - Node.js는 루트 `.node-version`과 앱의 `engines.node`에 지정한 버전을 사용해요. 각 앱의 `packageManager`와 `engines`에 설치 도구 버전을 고정하고 앱별 lockfile을 함께 관리해요. 도구 버전을 바꾸면 양쪽 앱의 호환성을 확인해요.
 
@@ -64,7 +64,7 @@ type SortOrder = (typeof sortOrder)[keyof typeof sortOrder];
 | `curly` | 자체 소스의 조건문·반복문 본문에 중괄호 사용 |
 | `no-restricted-syntax` | 라우트 진입점을 포함한 자체 소스의 런타임 enum·const enum 선언 제한 |
 
-import 경계, named export, 타입 안전성과 Promise 처리도 공통 설정에서 검사해요. [웹 지침](../web/guidelines.md)과 [앱 지침](../mobile/guidelines.md)에서 플랫폼별 AST 규칙과 예외를 확인해요.
+import 경계, named export, 타입 안전성과 Promise 처리도 공통 설정에서 검사해요. [웹 UI 지침](../web/ui.md#react-compiler를-사용해요)과 [앱 지침](../mobile/guidelines.md)에서 플랫폼별 AST 규칙과 예외를 확인해요.
 
 참고 문서 [ESLint와 AST로 코드 퀄리티 높이기](https://toss.tech/article/improving-code-quality-via-eslint-and-ast), [ESLint Custom Rules](https://eslint.org/docs/latest/extend/custom-rules)
 
@@ -99,7 +99,7 @@ Section → 전용 Query Hook → 개별 API 함수 → 공통 Axios client
 
 API 주소 같은 환경에 따라 달라지는 값은 대상 앱의 환경 변수로 관리해요. 개발자가 복사할 수 있는 `.env.example`에는 이름과 공개 예시 값만 적어요. 클라이언트에서 사용되는 설정은 공개 가능한 값으로 구성해요.
 
-실행과 검증 명령은 [웹 검증](../web/guidelines.md#검증), [앱 검증](../mobile/guidelines.md#검증)을 따라요. 변경 범위와 PR 검사는 [브랜치 지침](branch.md#검증하고-리뷰해요)에서 확인해요.
+실행과 검증 명령은 [웹 검증](../web/verification.md), [앱 검증](../mobile/guidelines.md#검증)을 따라요. 변경 범위와 PR 검사는 [브랜치 지침](branch.md#검증하고-리뷰해요)에서 확인해요.
 
 ## 문서를 작성해요
 
