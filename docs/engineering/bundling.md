@@ -13,10 +13,10 @@
 
 ## 웹은 브라우저와 SSR 산출물을 구분해요
 
-- 진입점, 브라우저와 서버 산출물, Node.js 모듈의 실행 경계는 [웹 SSR 지침](../web/guidelines.md#서버-렌더링ssr)을 따라요.
+- 진입점, 브라우저와 서버 산출물, Node.js 모듈의 실행 경계는 [웹 SSR 지침](../web/ssr.md)을 따라요.
 - 소스에서 가져오는 에셋은 Vite의 import를 사용해 빌드 시 경로와 파일 이름이 처리되게 해요. 고정 URL이나 원본 파일 이름이 필요한 정적 파일은 `public/`에 두고 루트 기준 URL로 참조해요.
 - 큰 기능이 늦게 필요할 때 추가 동적 import를 검토하고 초기 경로의 전송량과 요청 수를 함께 측정해요. 비동기 모듈을 불러오는 동안의 로딩과 실패도 처리해요.
-- 코드 분할과 CSS·SSR 설정을 변경하면 [웹 검증 지침](../web/guidelines.md#검증)에 따라 운영 빌드와 첫 화면의 동작을 확인해요.
+- 코드 분할과 CSS·SSR 설정을 변경하면 [웹 검증 지침](../web/verification.md)에 따라 운영 빌드와 첫 화면의 동작을 확인해요.
 
 참고 문서 [코드 분할](https://frontend-fundamentals.com/bundling/deep-dive/optimization/code-splitting.html), [Vite SSR](https://vite.dev/guide/ssr.html), [Vite 정적 에셋](https://vite.dev/guide/assets.html)
 
@@ -32,7 +32,7 @@
 
 ## 빌드와 성능을 검증해요
 
-- 빌드 설정이나 의존성이 변경되면 [웹 검증](../web/guidelines.md#검증), [앱 검증](../mobile/guidelines.md#검증)의 해당 명령을 실행해요. 개발 서버 설정을 변경하면 HMR·Fast Refresh도 확인해요.
+- 빌드 설정이나 의존성이 변경되면 [웹 검증](../web/verification.md), [앱 검증](../mobile/guidelines.md#검증)의 해당 명령을 실행해요. 개발 서버 설정을 변경하면 HMR·Fast Refresh도 확인해요.
 - 번들에서 발생한 오류를 원본 코드와 연결하는 소스맵의 사용 기준은 [디버깅 지침](debugging.md#웹-ssr에서-확인해요)을 따라요.
 - 큰 의존성 추가나 번들 최적화 작업은 같은 빌드 모드·플랫폼·설정에서 변경 전후 산출물 크기를 비교해요. 웹은 초기 경로의 전송량, 요청 수와 실행 비용도 살펴요. 모바일은 각 플랫폼의 번들 크기와 앱 시작 및 화면 전환을 측정해요.
 - 분석 결과를 바탕으로 필요한 모듈만 가져오기, 중복 의존성 정리, 지연 로딩을 검토해요. 번들 예산과 상시 분석 도구는 실제 성능 요구가 정해질 때 결정해요.

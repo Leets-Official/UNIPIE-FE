@@ -48,10 +48,10 @@
 | 사용자별 데이터가 섞이는 현상 | SSR 요청마다 생성하는 객체와 데이터·인증 정보의 범위 |
 | 렌더링·실행 성능 저하 | React DevTools Profiler, 브라우저 Performance 및 Network |
 
-- [웹 검증 절차](../web/guidelines.md#검증)에 따라 문제의 개발·운영 환경을 재현해요. 직접 URL 접근, 새로고침과 앱 내부 이동을 구분하고 발생한 계층의 로그와 중단점을 확인해요.
+- [웹 검증 절차](../web/verification.md)에 따라 문제의 개발·운영 환경을 재현해요. 직접 URL 접근, 새로고침과 앱 내부 이동을 구분하고 발생한 계층의 로그와 중단점을 확인해요.
 - 자체 SSR 오류 로그는 `ssr/shared/logSsrError.ts`에서 실행 단계, 안전한 오류 종류와 선언된 라우트 ID만 기록해요. 외부 API 오류는 향후 연동 시 라우터에 전달하기 전에 민감한 데이터가 포함되지 않는 오류 계약으로 변환해요.
 - 프로덕션 스택을 추적할 때 해당 빌드와 일치하는 소스맵을 사용해요. 소스맵이 필요하면 Vite 빌드의 sourcemap 옵션을 확인하고 공개 배포 범위는 배포 환경에서 결정해요.
-- 렌더링 성능은 측정된 원인에 맞춰 상태 구독 범위와 컴포넌트 책임을 검토해요. 수동 메모이제이션을 추가할 때는 [웹의 React Compiler 적용 기준](../web/guidelines.md#구현-기준)을 따라요.
+- 렌더링 성능은 측정된 원인에 맞춰 상태 구독 범위와 컴포넌트 책임을 검토해요. 수동 메모이제이션을 추가할 때는 [웹의 React Compiler 적용 기준](../web/ui.md#react-compiler를-사용해요)을 따라요.
 
 참고 문서 [Chrome DevTools JavaScript 디버깅](https://developer.chrome.com/docs/devtools/javascript/), [Vite SSR](https://vite.dev/guide/ssr.html)
 
@@ -69,4 +69,4 @@
 - 에디터의 진단과 CLI 결과가 다르면 각 앱 폴더에서 `lint`와 `typecheck` 스크립트를 실행하고 [워크스페이스 ESLint 설정](conventions.md#코드와-도구를-관리해요)을 확인해요.
 - 라우트 타입 문제는 현재 라우트 파일과 생성된 타입을 함께 확인하고 앱의 타입 생성 스크립트를 실행해요. 생성 파일은 생성 도구를 통해 갱신해요.
 - 의존성·빌드 오류는 [개발 환경 버전](../initial-plan.md#개발-시작), 앱별 manifest·lockfile, 설치 결과와 오류 스택을 먼저 확인해요. 오래된 캐시가 원인으로 확인되면 해당 도구의 캐시 초기화 옵션을 사용해요. lockfile은 합의한 의존성을 재현하기 위해 관리해요.
-- 검증 명령과 실행 범위는 [웹](../web/guidelines.md#검증), [앱](../mobile/guidelines.md#검증) 지침을 따라요.
+- 검증 명령과 실행 범위는 [웹](../web/verification.md), [앱](../mobile/guidelines.md#검증) 지침을 따라요.
