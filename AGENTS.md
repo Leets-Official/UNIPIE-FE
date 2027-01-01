@@ -9,6 +9,7 @@ Unipie는 대학생이 팀 프로젝트를 진행할 때 소통, 진행 상황 �
 ## 먼저 지켜요
 
 - 작업을 시작할 때 대상 플랫폼과 변경 범위를 확인해요. 공통 동작이나 디자인 기준을 바꾸면 웹과 앱에 미치는 영향을 함께 확인해요.
+- UI 구현이나 코드 작성 전 [이슈 작업 절차](docs/engineering/branch.md#이슈를-만들고-완료해요)에 따라 GitHub 이슈를 만들거나 기존 이슈를 확인해요.
 - 웹과 앱은 각자의 패키지 매니저와 lockfile을 사용해요. 의존성을 설치하거나 검증할 때는 대상 앱의 지침을 확인해요.
 - UI를 구현할 때는 확정된 기획·디자인 시안과 대상 플랫폼 지침을 확인해요.
 - 웹과 앱의 공통 디자인 시스템은 npm의 `eli-design`으로 정해요. 플랫폼별 공개 지원 상태는 해당 플랫폼 지침에서 확인하고, 외부 패키지는 실제로 사용하는 버전의 공개 API와 사용법을 따라요.
@@ -33,7 +34,7 @@ Unipie는 대학생이 팀 프로젝트를 진행할 때 소통, 진행 상황 �
 | 웹 실행·검증 | [웹 검증](docs/web/verification.md) |
 | 앱 코드·내비게이션·설정·검증 | [앱 지침](docs/mobile/guidelines.md), [저장소 구조](docs/engineering/architecture.md), [공통 컨벤션](docs/engineering/conventions.md) |
 | 한국어 지침·기술 문서 작성 | [문서 작성 규칙](docs/engineering/writing.md) |
-| 브랜치·커밋·PR | [브랜치와 PR 전략](docs/engineering/branch.md) |
+| 이슈·브랜치·커밋·PR | [이슈부터 병합까지](docs/engineering/branch.md) |
 
 ## 지침을 관리해요
 

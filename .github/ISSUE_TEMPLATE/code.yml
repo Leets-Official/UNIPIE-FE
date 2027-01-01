@@ -1,0 +1,38 @@
+name: 코드 작업
+description: 기능, 리팩터링, 테스트 또는 개발 설정을 변경해요.
+title: '[코드] '
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 대상 플랫폼
+      options:
+        - 웹
+        - 모바일
+        - 웹과 모바일
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 변경 이유와 목표
+      description: 현재 어떤 문제가 있고 변경 후 어떤 동작을 기대하는지 적어요.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 작업 범위
+      description: 변경할 모듈이나 설정과 영향을 받는 호출자를 적어요. 후속 작업은 구분해요.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 완료 조건
+      description: 유지해야 할 동작과 변경 결과를 확인할 방법을 적어요.
+      placeholder: |
+        - [ ] 잘못된 검색 파라미터로 접속해도 홈 화면이 표시돼요.
+        - [ ] 관련 SSR 테스트가 통과해요.
+    validations:
+      required: true

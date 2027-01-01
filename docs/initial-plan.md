@@ -11,6 +11,10 @@ unipie/
 ├── eslint.shared.mjs
 ├── eslint-rules/
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── ui.yml
+│   │   ├── code.yml
+│   │   └── bug.yml
 │   ├── pull_request_template.md
 │   └── workflows/
 │       └── frontend-checks.yml
@@ -85,7 +89,7 @@ Volta를 사용하며 시스템에 여러 Node.js와 Yarn 버전이 설치되어
 
 | 범위 | 문서 |
 | --- | --- |
-| 공통 개발 | [저장소 구조](engineering/architecture.md), [공통 컨벤션](engineering/conventions.md), [코드 품질](engineering/code-quality.md), [브랜치와 PR](engineering/branch.md), [문서 작성 규칙](engineering/writing.md) |
+| 공통 개발 | [저장소 구조](engineering/architecture.md), [공통 컨벤션](engineering/conventions.md), [코드 품질](engineering/code-quality.md), [이슈와 PR](engineering/branch.md), [문서 작성 규칙](engineering/writing.md) |
 | 빌드·품질 검증 | [번들링](engineering/bundling.md), [접근성](engineering/accessibility.md), [디버깅](engineering/debugging.md) |
 | 플랫폼 | [웹](web/guidelines.md), [앱](mobile/guidelines.md) |
 
