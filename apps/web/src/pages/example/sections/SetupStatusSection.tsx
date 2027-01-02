@@ -10,7 +10,6 @@ export function SetupStatusSection({
 }) {
   return (
     <Section>
-      <h1>Unipie</h1>
       <p aria-live="polite">{confirmed ? '실행을 확인했어요.' : '웹 개발 환경이 준비됐어요.'}</p>
       <Button icon={null} onClick={onConfirm}>
         실행 확인
@@ -24,7 +23,6 @@ const Section = styled.section`
   gap: 12px;
   text-align: center;
 
-  h1,
   p {
     margin: 0;
   }
