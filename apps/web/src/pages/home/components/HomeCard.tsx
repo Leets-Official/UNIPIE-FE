@@ -43,7 +43,6 @@ const Card = styled.section`
   color: var(--eli-foreground-strong);
   background: var(--eli-background-default);
   box-shadow: 0 3px 8px var(--eli-effect-shadow);
-  overflow-wrap: anywhere;
 
   @media (min-width: 768px) {
     padding: var(--eli-layout-scale-8);
@@ -52,23 +51,18 @@ const Card = styled.section`
   @media (min-width: 1024px) {
     min-height: 24rem;
   }
-
-  h2,
-  p,
-  ul {
-    margin: 0;
-  }
-
-  ul {
-    padding: 0;
-    list-style: none;
-  }
 `;
 
 const Header = styled.div`
   display: flex;
   flex-direction: column;
   gap: var(--eli-layout-scale-2);
+  overflow-wrap: anywhere;
+
+  h2,
+  p {
+    margin: 0;
+  }
 `;
 
 const TitleRow = styled.div`

@@ -14,8 +14,6 @@ export type LeaderAssignment = {
   projectName: string;
   deadlineLabel: string;
   isDueToday: boolean;
-  // '완료'와 '제출'을 나누는 기준이 정해지지 않아 표시할 문구를 데이터로 받아요.
-  progressLabel: '완료' | '제출';
   submittedCount: number;
   memberCount: number;
 };

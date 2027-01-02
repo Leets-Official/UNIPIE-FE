@@ -19,7 +19,7 @@ export function LeaderAssignmentSection({ assignments }: { assignments: LeaderAs
               </div>
             </Content>
             <Progress className="eli-typo-label-large">
-              {assignment.progressLabel} {assignment.submittedCount}/{assignment.memberCount}
+              제출 {assignment.submittedCount}/{assignment.memberCount}
               <ProgressBar value={assignment.submittedCount} max={assignment.memberCount} />
             </Progress>
           </Item>
@@ -33,6 +33,14 @@ const List = styled.ul`
   display: flex;
   flex-direction: column;
   gap: var(--eli-layout-scale-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
 `;
 
 const Item = styled.li`

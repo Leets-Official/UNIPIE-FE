@@ -49,6 +49,14 @@ const List = styled.ul`
   display: flex;
   flex-direction: column;
   gap: var(--eli-layout-scale-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
 `;
 
 const Item = styled.li`
