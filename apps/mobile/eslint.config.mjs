@@ -20,6 +20,16 @@ export default defineConfig(
     prettier,
   }),
   {
+    files: ['src/app/_layout.tsx'],
+    rules: {
+      // Metro가 루트에서 폰트 파일을 정적 에셋으로 번들링할 수 있게 해요.
+      '@typescript-eslint/no-require-imports': [
+        'error',
+        { allow: ['^pretendard/dist/public/variable/PretendardVariable\\.ttf$'] },
+      ],
+    },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { unipie: { rules: { 'require-typed-route-params': requireTypedRouteParams } } },
     rules: { 'unipie/require-typed-route-params': 'error' },

@@ -1,0 +1,6 @@
+@import 'pretendard/dist/web/variable/pretendardvariable.css';
+
+body {
+  margin: 0;
+  font-family: var(--eli-font-family-sans);
+}

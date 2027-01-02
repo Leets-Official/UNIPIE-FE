@@ -30,6 +30,14 @@
 - 화면에 필요한 배치와 스타일은 React Native에 맞게 작성해요. ELI Design의 네이티브 지원이 공개되기 전에는 초기 확인 화면에 React Native 기본 컴포넌트를 사용해요.
 - UI를 구현할 때 [접근성 지침](../engineering/accessibility.md#모바일에서는-네이티브-접근성을-활용해요)의 앱 기준을 적용해요.
 
+## 앱 글꼴을 적용해요
+
+화면의 텍스트는 [AppText](../../apps/mobile/src/shared/ui/AppText.tsx)를 사용해요. 루트 레이아웃에서 `expo-font`로 단일 가변 TTF를 로드해요. 굵기는 `fontWeight`로 지정해요. 폰트 로딩에 실패하면 시스템 글꼴로 화면을 표시해요.
+
+루트 레이아웃의 정적 `require`는 Metro가 Pretendard Variable TTF를 에셋으로 인식하도록 사용해요. ESLint 예외는 이 파일의 폰트 경로에만 적용해요.
+
+글꼴을 변경하면 iOS와 Android 번들에 TTF가 한 번씩 포함되는지 확인해요. 실제 화면에서 제목, 본문과 버튼의 글꼴 및 굵기를 확인해요.
+
 ## ELI Design 네이티브 적용
 
 2026-12-19에 npm CLI `eli-design@0.7.0`과 로컬 네이티브 콘텐츠 `0.1.0`으로 임시 Unipie 앱의 Button을 검증했어요. Expo SDK 58에서 iPhone 16 Pro(iOS 18.4) 시뮬레이터와 Android API 31 에뮬레이터의 렌더링, 터치, `onPress`에 따른 화면 상태 전환 및 `yarn run check`를 통과했어요. 공개 콘텐츠는 릴리스 후 같은 절차로 확인할 예정이에요.
@@ -43,7 +51,7 @@ npx --yes "eli-design@$CLI_VERSION" add button --platform native --content-versi
 npx --yes "eli-design@$CLI_VERSION" status --platform native
 ```
 
-- `src/screens/home/sections/SetupStatusSection.tsx`에서 `Button`의 import 경로를 `@/shared/ui/eli/button`으로 변경하고 `<Button icon={null} onPress={onConfirm}>실행 확인</Button>`으로 연결해요.
+- `src/screens/home/sections/SetupStatusSection.tsx`에서 `Pressable`을 `@/shared/ui/eli/button`의 `<Button icon={null} onPress={onConfirm}>실행 확인</Button>`으로 교체해요. 버튼의 글꼴도 확인해요.
 - 설치한 원본 소스와 `.eli/native.config.json`, `.eli/native.lock.json`을 함께 관리해요.
 - `yarn run check`를 실행하고 iOS·Android에서 버튼 렌더링과 터치 동작을 다시 검증해요.
 
