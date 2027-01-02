@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | `src/routes/__root.tsx` | 전체 경로 | 최상위 Outlet, 스크립트와 404 화면 |
 | `src/routes/_common.tsx` | 경로 추가 없음 | `CommonLayout` 연결과 공통 메뉴 타입 선언 |
-| `src/routes/_common/index.tsx` | `/` | 홈 화면과 `confirmed` 검색 파라미터 검증 |
-| `src/routes/_common/example/index.tsx` | `/example` | `ExamplePage` 연결 |
+| `src/routes/_common/index.tsx` | `/` | `HomePage` 연결 |
+| `src/routes/_common/example/index.tsx` | `/example` | `ExamplePage` 연결과 `confirmed` 검색 파라미터 검증 |
 | `src/routes/_common/example/detail.tsx` | `/example/detail` | `ExampleDetailPage` 연결 |
 
 앞에 밑줄이 붙은 `_common`은 라우트 ID에만 들어가요. 예를 들어 `createFileRoute('/_common/example/')`로 등록한 화면은 `<Link to="/example">`로 이동해요. [TanStack Router의 경로 없는 레이아웃](https://tanstack.com/router/latest/docs/routing/routing-concepts#pathless-layout-routes)
@@ -50,6 +50,6 @@
 
 `tsr.config.json`에서 라우트 트리의 생성 위치를 관리해요. `pnpm typecheck`로 `src/application/routeTree.gen.ts`를 갱신하고 생성된 타입으로 화면 이동을 검사해요. 생성 파일은 직접 수정하지 않아요.
 
-URL에서 들어오는 값은 Zod로 검증해요. 검색 파라미터는 `validateSearch`에서 검증하고 화면에는 검증한 값을 전달해요. [홈 라우트](../../apps/web/src/routes/_common/index.tsx)에서 `confirmed`를 처리하는 예시를 확인해요.
+URL에서 들어오는 값은 Zod로 검증해요. 검색 파라미터는 `validateSearch`에서 검증하고 화면에는 검증한 값을 전달해요. [예시 라우트](../../apps/web/src/routes/_common/example/index.tsx)에서 `confirmed`를 처리하는 예시를 확인해요.
 
 첫 HTML에 필요한 데이터를 불러올 때는 [SSR 요청 처리](ssr.md#요청별-상태와-첫-렌더)를 확인해요.

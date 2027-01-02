@@ -23,9 +23,9 @@ async function renderUrl(path) {
 }
 
 test('초기 HTML에 화면, 스타일과 하이드레이션 데이터가 포함돼요', async () => {
-  const { status, html } = await renderUrl('/');
+  const { status, html } = await renderUrl('/example');
   assert.equal(status, 200);
-  assert.match(html, /<h1>Unipie<\/h1>/);
+  assert.match(html, /<h1>예시 페이지<\/h1>/);
   assert.match(html, /웹 개발 환경이 준비됐어요\./);
   assert.match(html, /class="eli-button"/);
   assert.match(html, /<style data-emotion="unipie /);
@@ -34,15 +34,29 @@ test('초기 HTML에 화면, 스타일과 하이드레이션 데이터가 포함
   assert.doesNotMatch(html, /<!--ssr-outlet-->|<!--emotion-styles-->/);
 });
 
+test('홈의 초기 HTML에 세 영역과 개인 과제의 상태 5종이 표시돼요', async () => {
+  const { status, html } = await renderUrl('/');
+  assert.equal(status, 200);
+  for (const title of ['개인 과제', '팀장 과제', '나의 팀']) {
+    assert.match(html, new RegExp(`<h2[^>]*>${title}</h2>`));
+  }
+  for (const label of ['시작 전', '진행 중', '마감 지남', '완료', '지각 완료']) {
+    assert.match(html, new RegExp(`data-tone="[a-z]+"[^>]*>${label}</span>`));
+  }
+  assert.match(html, /진행할 역할 3개 · 완료된 역할 2개/);
+});
+
 test('공통 레이아웃이 직접 접근한 페이지와 현재 메뉴를 초기 HTML에 표시해요', async () => {
   const routes = [
-    ['/', 'Unipie'],
+    ['/', '내 홈'],
     ['/example', '예시 페이지'],
     ['/example/detail', '예시 상세 페이지'],
   ];
 
   for (const [path, title] of routes) {
-    const { status, html } = await renderUrl(path === '/' ? '/?confirmed=true' : path);
+    const { status, html } = await renderUrl(
+      path === '/example' ? '/example?confirmed=true' : path,
+    );
     assert.equal(status, 200);
     const nav = html.match(/<nav aria-label="주요 메뉴">([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(nav);
@@ -62,9 +76,9 @@ test('공통 레이아웃이 직접 접근한 페이지와 현재 메뉴를 초�
 
 test('동시에 렌더링한 요청마다 검색 파라미터의 결과가 분리돼요', async () => {
   const [confirmed, initial, invalid] = await Promise.all([
-    renderUrl('/?confirmed=true'),
-    renderUrl('/'),
-    renderUrl('/?confirmed=invalid'),
+    renderUrl('/example?confirmed=true'),
+    renderUrl('/example'),
+    renderUrl('/example?confirmed=invalid'),
   ]);
   for (const response of [confirmed, initial, invalid]) assert.equal(response.status, 200);
   assert.match(confirmed.html, /실행을 확인했어요\./);
@@ -76,7 +90,9 @@ test('동시에 렌더링한 요청마다 검색 파라미터의 결과가 분�
 });
 
 test('잘못된 외부 입력을 검증하고 등록되지 않은 경로는 404를 반환해요', async () => {
-  const invalid = await renderUrl('/?confirmed=%3C%2Fscript%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+  const invalid = await renderUrl(
+    '/example?confirmed=%3C%2Fscript%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+  );
   assert.equal(invalid.status, 200);
   assert.match(invalid.html, /웹 개발 환경이 준비됐어요\./);
   assert.doesNotMatch(invalid.html, /<script>alert\(1\)<\/script>/);
@@ -227,7 +243,7 @@ test('운영 Node SSR 서버가 HTML·정적 에셋·404 응답을 제공해요'
   assert.equal(root.status, 200);
   assert.equal(root.headers.get('cache-control'), 'no-store');
   const html = await root.text();
-  assert.match(html, /<h1>Unipie<\/h1>/);
+  assert.match(html, /<h1>내 홈<\/h1>/);
   const style = html.match(/href="(\/assets\/[^"]+\.css)"/)?.[1];
   assert.ok(style);
   assert.equal((await globalThis.fetch(base + style)).status, 200);
